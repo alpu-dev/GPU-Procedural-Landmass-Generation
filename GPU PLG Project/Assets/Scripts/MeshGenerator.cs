@@ -1,13 +1,9 @@
 ﻿using UnityEngine;
-using System.Collections;
 
 public static class MeshGenerator
 {
-
-
 	public static MeshData GenerateTerrainMesh(float[,] heightMap, MeshSettings meshSettings, int levelOfDetail)
 	{
-
 		int skipIncrement = (levelOfDetail == 0) ? 1 : levelOfDetail * 2;
 		int numVertsPerLine = meshSettings.numVertsPerLine;
 
@@ -24,7 +20,8 @@ public static class MeshGenerator
 			for (int x = 0; x < numVertsPerLine; x++)
 			{
 				bool isOutOfMeshVertex = y == 0 || y == numVertsPerLine - 1 || x == 0 || x == numVertsPerLine - 1;
-				bool isSkippedVertex = x > 2 && x < numVertsPerLine - 3 && y > 2 && y < numVertsPerLine - 3 && ((x - 2) % skipIncrement != 0 || (y - 2) % skipIncrement != 0);
+				bool isSkippedVertex   = x > 2 && x < numVertsPerLine - 3 && y > 2 && y < numVertsPerLine - 3 && ((x - 2) % skipIncrement != 0 || (y - 2) % skipIncrement != 0);
+				
 				if (isOutOfMeshVertex)
 				{
 					vertexIndicesMap[x, y] = outOfMeshVertexIndex;
@@ -46,25 +43,25 @@ public static class MeshGenerator
 
 				if (!isSkippedVertex)
 				{
-					bool isOutOfMeshVertex = y == 0 || y == numVertsPerLine - 1 || x == 0 || x == numVertsPerLine - 1;
-					bool isMeshEdgeVertex = (y == 1 || y == numVertsPerLine - 2 || x == 1 || x == numVertsPerLine - 2) && !isOutOfMeshVertex;
-					bool isMainVertex = (x - 2) % skipIncrement == 0 && (y - 2) % skipIncrement == 0 && !isOutOfMeshVertex && !isMeshEdgeVertex;
+					bool isOutOfMeshVertex		=  y == 0 || y == numVertsPerLine - 1 || x == 0 || x == numVertsPerLine - 1;
+					bool isMeshEdgeVertex		= (y == 1 || y == numVertsPerLine - 2 || x == 1 || x == numVertsPerLine - 2) && !isOutOfMeshVertex;
+					bool isMainVertex			= (x - 2) % skipIncrement == 0 && (y - 2) % skipIncrement == 0 && !isOutOfMeshVertex && !isMeshEdgeVertex;
 					bool isEdgeConnectionVertex = (y == 2 || y == numVertsPerLine - 3 || x == 2 || x == numVertsPerLine - 3) && !isOutOfMeshVertex && !isMeshEdgeVertex && !isMainVertex;
 
 					int vertexIndex = vertexIndicesMap[x, y];
-					Vector2 percent = new Vector2(x - 1, y - 1) / (numVertsPerLine - 3);
+					Vector2 percent			 = new Vector2(x - 1, y - 1) / (numVertsPerLine - 3);
 					Vector2 vertexPosition2D = topLeft + new Vector2(percent.x, -percent.y) * meshSettings.meshWorldSize;
 					float height = heightMap[x, y];
 
 					if (isEdgeConnectionVertex)
 					{
-						bool isVertical = x == 2 || x == numVertsPerLine - 3;
-						int dstToMainVertexA = ((isVertical) ? y - 2 : x - 2) % skipIncrement;
-						int dstToMainVertexB = skipIncrement - dstToMainVertexA;
+						bool isVertical			 = x == 2 || x == numVertsPerLine - 3;
+						int dstToMainVertexA	 = (isVertical ? y - 2 : x - 2) % skipIncrement;
+						int dstToMainVertexB	 = skipIncrement - dstToMainVertexA;
 						float dstPercentFromAToB = dstToMainVertexA / (float)skipIncrement;
 
-						Coord coordA = new Coord((isVertical) ? x : x - dstToMainVertexA, (isVertical) ? y - dstToMainVertexA : y);
-						Coord coordB = new Coord((isVertical) ? x : x + dstToMainVertexB, (isVertical) ? y + dstToMainVertexB : y);
+						Coord coordA = new Coord(isVertical ? x : x - dstToMainVertexA, isVertical ? y - dstToMainVertexA : y);
+						Coord coordB = new Coord(isVertical ? x : x + dstToMainVertexB, isVertical ? y + dstToMainVertexB : y);
 
 						float heightMainVertexA = heightMap[coordA.x, coordA.y];
 						float heightMainVertexB = heightMap[coordB.x, coordB.y];
@@ -109,30 +106,29 @@ public static class MeshGenerator
 			this.x = x;
 			this.y = y;
 		}
-
 	}
 }
+
 public class EdgeConnectionVertexData
 {
-	public int vertexIndex;
-	public int mainVertexAIndex;
-	public int mainVertexBIndex;
+	public int   vertexIndex;
+	public int   mainVertexAIndex;
+	public int	 mainVertexBIndex;
 	public float dstPercentFromAToB;
 
 	public EdgeConnectionVertexData(int vertexIndex, int mainVertexAIndex, int mainVertexBIndex, float dstPercentFromAToB)
 	{
-		this.vertexIndex = vertexIndex;
-		this.mainVertexAIndex = mainVertexAIndex;
-		this.mainVertexBIndex = mainVertexBIndex;
+		this.vertexIndex		= vertexIndex;
+		this.mainVertexAIndex	= mainVertexAIndex;
+		this.mainVertexBIndex	= mainVertexBIndex;
 		this.dstPercentFromAToB = dstPercentFromAToB;
 	}
-
-
 }
+
 public class MeshData
 {
-	Vector3[] vertices;
 	int[] triangles;
+	Vector3[] vertices;
 	Vector2[] uvs;
 	Vector3[] bakedNormals;
 
@@ -151,20 +147,20 @@ public class MeshData
 	{
 		this.useFlatShading = useFlatShading;
 
-		int numMeshEdgeVertices = (numVertsPerLine - 2) * 4 - 4;
-		int numEdgeConnectionVertices = (skipIncrement - 1) * (numVertsPerLine - 5) / skipIncrement * 4;
-		int numMainVerticesPerLine = (numVertsPerLine - 5) / skipIncrement + 1;
-		int numMainVertices = numMainVerticesPerLine * numMainVerticesPerLine;
+		int numMeshEdgeVertices		  = (numVertsPerLine - 2) * 4 - 4;
+		int numEdgeConnectionVertices = (skipIncrement   - 1) * (numVertsPerLine - 5) / skipIncrement * 4;
+		int numMainVerticesPerLine	  = (numVertsPerLine - 5) / skipIncrement + 1;
+		int numMainVertices			  = numMainVerticesPerLine * numMainVerticesPerLine;
 
 		vertices = new Vector3[numMeshEdgeVertices + numEdgeConnectionVertices + numMainVertices];
-		uvs = new Vector2[vertices.Length];
+		uvs		 = new Vector2[vertices.Length];
 		edgeConnectionVertices = new EdgeConnectionVertexData[numEdgeConnectionVertices];
 
 		int numMeshEdgeTriangles = 8 * (numVertsPerLine - 4);
-		int numMainTriangles = (numMainVerticesPerLine - 1) * (numMainVerticesPerLine - 1) * 2;
+		int numMainTriangles	 = (numMainVerticesPerLine - 1) * (numMainVerticesPerLine - 1) * 2;
 		triangles = new int[(numMeshEdgeTriangles + numMainTriangles) * 3];
 
-		outOfMeshVertices = new Vector3[numVertsPerLine * 4 - 4];
+		outOfMeshVertices  = new Vector3[numVertsPerLine * 4 - 4];
 		outOfMeshTriangles = new int[24 * (numVertsPerLine - 2)];
 	}
 
@@ -177,7 +173,7 @@ public class MeshData
 		else
 		{
 			vertices[vertexIndex] = vertexPosition;
-			uvs[vertexIndex] = uv;
+			uvs		[vertexIndex] = uv;
 		}
 	}
 
@@ -185,20 +181,19 @@ public class MeshData
 	{
 		if (a < 0 || b < 0 || c < 0)
 		{
-			outOfMeshTriangles[outOfMeshTriangleIndex] = a;
+			outOfMeshTriangles[outOfMeshTriangleIndex]	   = a;
 			outOfMeshTriangles[outOfMeshTriangleIndex + 1] = b;
 			outOfMeshTriangles[outOfMeshTriangleIndex + 2] = c;
 			outOfMeshTriangleIndex += 3;
 		}
 		else
 		{
-			triangles[triangleIndex] = a;
+			triangles[triangleIndex]	 = a;
 			triangles[triangleIndex + 1] = b;
 			triangles[triangleIndex + 2] = c;
 			triangleIndex += 3;
 		}
 	}
-
 
 	public void DeclareEdgeConnectionVertex(EdgeConnectionVertexData edgeConnectionVertexData)
 	{
@@ -208,7 +203,6 @@ public class MeshData
 
 	Vector3[] CalculateNormals()
 	{
-
 		Vector3[] vertexNormals = new Vector3[vertices.Length];
 		int triangleCount = triangles.Length / 3;
 		for (int i = 0; i < triangleCount; i++)
@@ -247,14 +241,12 @@ public class MeshData
 			}
 		}
 
-
 		for (int i = 0; i < vertexNormals.Length; i++)
 		{
 			vertexNormals[i].Normalize();
 		}
 
 		return vertexNormals;
-
 	}
 
 
@@ -314,9 +306,10 @@ public class MeshData
 	public Mesh CreateMesh()
 	{
 		Mesh mesh = new Mesh();
-		mesh.vertices = vertices;
+		mesh.vertices  = vertices;
 		mesh.triangles = triangles;
-		mesh.uv = uvs;
+		mesh.uv		   = uvs;
+
 		if (useFlatShading)
 		{
 			mesh.RecalculateNormals();
@@ -327,5 +320,4 @@ public class MeshData
 		}
 		return mesh;
 	}
-
 }

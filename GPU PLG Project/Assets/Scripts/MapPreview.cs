@@ -7,7 +7,6 @@ public class MapPreview : MonoBehaviour {
 	public MeshFilter meshFilter;
 	public MeshRenderer meshRenderer;
 
-
 	public enum DrawMode {NoiseMap, Mesh, FalloffMap};
 	public DrawMode drawMode;
 
@@ -17,14 +16,9 @@ public class MapPreview : MonoBehaviour {
 
 	public Material terrainMaterial;
 
-
-
 	[Range(0,MeshSettings.numSupportedLODs-1)]
 	public int editorPreviewLOD;
 	public bool autoUpdate;
-
-
-
 
 	public void DrawMapInEditor() {
 		textureData.ApplyToMaterial (terrainMaterial);
@@ -39,10 +33,6 @@ public class MapPreview : MonoBehaviour {
 			DrawTexture(TextureGenerator.TextureFromHeightMap(new HeightMap(FalloffGenerator.GenerateFalloffMap(meshSettings.numVertsPerLine),0,1)));
 		}
 	}
-
-
-
-
 
 	public void DrawTexture(Texture2D texture) {
 		textureRender.sharedMaterial.mainTexture = texture;
@@ -59,8 +49,6 @@ public class MapPreview : MonoBehaviour {
 		meshFilter.gameObject.SetActive (true);
 	}
 
-
-
 	void OnValuesUpdated() {
 		if (!Application.isPlaying) {
 			DrawMapInEditor ();
@@ -72,7 +60,6 @@ public class MapPreview : MonoBehaviour {
 	}
 
 	void OnValidate() {
-
 		if (meshSettings != null) {
 			meshSettings.OnValuesUpdated -= OnValuesUpdated;
 			meshSettings.OnValuesUpdated += OnValuesUpdated;
@@ -85,7 +72,5 @@ public class MapPreview : MonoBehaviour {
 			textureData.OnValuesUpdated -= OnTextureValuesUpdated;
 			textureData.OnValuesUpdated += OnTextureValuesUpdated;
 		}
-
 	}
-
 }

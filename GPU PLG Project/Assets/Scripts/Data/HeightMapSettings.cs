@@ -1,22 +1,31 @@
 ﻿using UnityEngine;
 using System.Collections;
 
+/// <summary>
+/// Class containing height map settings
+/// </summary>
 [CreateAssetMenu()]
 public class HeightMapSettings : UpdatableData {
 
 	public NoiseSettings noiseSettings;
 
+	public AnimationCurve heightCurve;
+	public float heightMultiplier;
+
 	public bool useFalloff;
 
-	public float heightMultiplier;
-	public AnimationCurve heightCurve;
-
+	/// <summary>
+	/// Returns height's minimum value
+	/// </summary>
 	public float minHeight {
 		get {
 			return heightMultiplier * heightCurve.Evaluate (0);
 		}
 	}
 
+	/// <summary>
+	/// Returns height's maximum value
+	/// </summary>
 	public float maxHeight {
 		get {
 			return heightMultiplier * heightCurve.Evaluate (1);
@@ -29,6 +38,6 @@ public class HeightMapSettings : UpdatableData {
 		noiseSettings.ValidateValues ();
 		base.OnValidate ();
 	}
-	#endif
 
+	#endif
 }

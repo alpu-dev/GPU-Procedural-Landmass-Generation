@@ -1,10 +1,17 @@
 ﻿using UnityEngine;
-using System.Collections;
 
 public static class Noise {
 
 	public enum NormalizeMode {Local, Global};
 
+	/// <summary>
+	/// Generates a 2D matrix of values from Perlin Noise function with given settings
+	/// </summary>
+	/// <param name="mapWidth"></param>
+	/// <param name="mapHeight"></param>
+	/// <param name="settings"></param>
+	/// <param name="sampleCentre"></param>
+	/// <returns></returns>
 	public static float[,] GenerateNoiseMap(int mapWidth, int mapHeight, NoiseSettings settings, Vector2 sampleCentre) {
 		float[,] noiseMap = new float[mapWidth,mapHeight];
 
@@ -27,7 +34,7 @@ public static class Noise {
 		float maxLocalNoiseHeight = float.MinValue;
 		float minLocalNoiseHeight = float.MaxValue;
 
-		float halfWidth = mapWidth / 2f;
+		float halfWidth  = mapWidth  / 2f;
 		float halfHeight = mapHeight / 2f;
 
 
@@ -39,10 +46,11 @@ public static class Noise {
 				float noiseHeight = 0;
 
 				for (int i = 0; i < settings.octaves; i++) {
-					float sampleX = (x-halfWidth + octaveOffsets[i].x) / settings.scale * frequency;
-					float sampleY = (y-halfHeight + octaveOffsets[i].y) / settings.scale * frequency;
+					float sampleX = (x - halfWidth  + octaveOffsets[i].x) / settings.scale * frequency;
+					float sampleY = (y - halfHeight + octaveOffsets[i].y) / settings.scale * frequency;
 
-					float perlinValue = Mathf.PerlinNoise (sampleX, sampleY) * 2 - 1;
+					//Value between -1 and 1
+					float perlinValue = Mathf.PerlinNoise(sampleX, sampleY) * 2 - 1;
 					noiseHeight += perlinValue * amplitude;
 
 					amplitude *= settings.persistance;
@@ -51,15 +59,16 @@ public static class Noise {
 
 				if (noiseHeight > maxLocalNoiseHeight) {
 					maxLocalNoiseHeight = noiseHeight;
-				} 
+				}
 				if (noiseHeight < minLocalNoiseHeight) {
 					minLocalNoiseHeight = noiseHeight;
 				}
-				noiseMap [x, y] = noiseHeight;
+				noiseMap[x, y] = noiseHeight;
 
+				// If normalize mode is global, values are gonna be above 0
 				if (settings.normalizeMode == NormalizeMode.Global) {
-					float normalizedHeight = (noiseMap [x, y] + 1) / (maxPossibleHeight / 0.9f);
-					noiseMap [x, y] = Mathf.Clamp (normalizedHeight, 0, int.MaxValue);
+					float normalizedHeight = (noiseMap[x, y] + 1) / (maxPossibleHeight / 0.9f);
+					noiseMap[x, y] = Mathf.Clamp(normalizedHeight, 0, int.MaxValue);
 				}
 			}
 		}
@@ -67,14 +76,13 @@ public static class Noise {
 		if (settings.normalizeMode == NormalizeMode.Local) {
 			for (int y = 0; y < mapHeight; y++) {
 				for (int x = 0; x < mapWidth; x++) {
-					noiseMap [x, y] = Mathf.InverseLerp (minLocalNoiseHeight, maxLocalNoiseHeight, noiseMap [x, y]);
+					noiseMap[x, y] = Mathf.InverseLerp(minLocalNoiseHeight, maxLocalNoiseHeight, noiseMap[x, y]);
 				}
 			}
-	}
+		}
 
 		return noiseMap;
 	}
-
 }
 
 [System.Serializable]
@@ -83,8 +91,9 @@ public class NoiseSettings {
 
 	public float scale = 50;
 
+	[Range(2, 12)]
 	public int octaves = 6;
-	[Range(0,1)]
+	[Range(0, 1)]
 	public float persistance =.6f;
 	public float lacunarity = 2;
 

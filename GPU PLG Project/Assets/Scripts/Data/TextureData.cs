@@ -13,34 +13,45 @@ public class TextureData : UpdatableData {
 	float savedMinHeight;
 	float savedMaxHeight;
 
+	/// <summary>
+	/// Applies a given material
+	/// </summary>
+	/// <param name="material"></param>
 	public void ApplyToMaterial(Material material) {
 		
-		material.SetInt ("layerCount", layers.Length);
-		material.SetColorArray ("baseColours", layers.Select(x => x.tint).ToArray());
-		material.SetFloatArray ("baseStartHeights", layers.Select(x => x.startHeight).ToArray());
-		material.SetFloatArray ("baseBlends", layers.Select(x => x.blendStrength).ToArray());
-		material.SetFloatArray ("baseColourStrength", layers.Select(x => x.tintStrength).ToArray());
-		material.SetFloatArray ("baseTextureScales", layers.Select(x => x.textureScale).ToArray());
-		Texture2DArray texturesArray = GenerateTextureArray (layers.Select (x => x.texture).ToArray ());
-		material.SetTexture ("baseTextures", texturesArray);
+		material.SetInt		  ("layerCount",		 layers.Length);
+		material.SetColorArray("baseColours",		 layers.Select(x => x.tint		   ).ToArray());
+		material.SetFloatArray("baseStartHeights",	 layers.Select(x => x.startHeight  ).ToArray());
+		material.SetFloatArray("baseBlends",		 layers.Select(x => x.blendStrength).ToArray());
+		material.SetFloatArray("baseColourStrength", layers.Select(x => x.tintStrength ).ToArray());
+		material.SetFloatArray("baseTextureScales",  layers.Select(x => x.textureScale ).ToArray());
 
-		UpdateMeshHeights (material, savedMinHeight, savedMaxHeight);
+		Texture2DArray texturesArray = GenerateTextureArray(layers.Select(x => x.texture).ToArray());
+		material.SetTexture("baseTextures", texturesArray);
+
+		UpdateMeshHeights(material, savedMinHeight, savedMaxHeight);
 	}
 
+	/// <summary>
+	/// Updates material height information
+	/// </summary>
+	/// <param name="material"></param>
+	/// <param name="minHeight"></param>
+	/// <param name="maxHeight"></param>
 	public void UpdateMeshHeights(Material material, float minHeight, float maxHeight) {
 		savedMinHeight = minHeight;
 		savedMaxHeight = maxHeight;
 
-		material.SetFloat ("minHeight", minHeight);
-		material.SetFloat ("maxHeight", maxHeight);
+		material.SetFloat("minHeight", minHeight);
+		material.SetFloat("maxHeight", maxHeight);
 	}
 
 	Texture2DArray GenerateTextureArray(Texture2D[] textures) {
 		Texture2DArray textureArray = new Texture2DArray (textureSize, textureSize, textures.Length, textureFormat, true);
 		for (int i = 0; i < textures.Length; i++) {
-			textureArray.SetPixels (textures [i].GetPixels (), i);
+			textureArray.SetPixels(textures[i].GetPixels(), i);
 		}
-		textureArray.Apply ();
+		textureArray.Apply();
 		return textureArray;
 	}
 
@@ -55,7 +66,5 @@ public class TextureData : UpdatableData {
 		[Range(0,1)]
 		public float blendStrength;
 		public float textureScale;
-	}
-		
-	 
+	} 
 }

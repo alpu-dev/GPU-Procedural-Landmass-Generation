@@ -1,5 +1,4 @@
 ﻿using UnityEngine;
-using System.Collections;
 
 [CreateAssetMenu()]
 public class MeshSettings : UpdatableData {
@@ -17,11 +16,9 @@ public class MeshSettings : UpdatableData {
 	[Range(0,numSupportedFlatshadedChunkSizes-1)]
 	public int flatshadedChunkSizeIndex;
 
-
-	// num verts per line of mesh rendered at LOD = 0. Includes the 2 extra verts that are excluded from final mesh, but used for calculating normals
 	public int numVertsPerLine {
 		get {
-			return supportedChunkSizes [(useFlatShading) ? flatshadedChunkSizeIndex : chunkSizeIndex] + 5;
+			return supportedChunkSizes[useFlatShading ? flatshadedChunkSizeIndex : chunkSizeIndex] + 5;
 		}
 	}
 
@@ -30,6 +27,4 @@ public class MeshSettings : UpdatableData {
 			return (numVertsPerLine - 3) * meshScale;
 		}
 	}
-
-
 }
