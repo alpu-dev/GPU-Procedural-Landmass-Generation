@@ -26,16 +26,18 @@ public class TerrainChunk {
 	int   previousLODIndex = -1;
 
 	HeightMapSettings heightMapSettings;
+	ComputeShaderSettings computeShaderSettings;
 	MeshSettings meshSettings;
 	Transform viewer;
 
-	public TerrainChunk(Vector2 coord, HeightMapSettings heightMapSettings, MeshSettings meshSettings, LODInfo[] detailLevels, int colliderLODIndex, Transform parent, Transform viewer, Material material) {
-		this.coord			   = coord;
-		this.detailLevels	   = detailLevels;
-		this.colliderLODIndex  = colliderLODIndex;
+	public TerrainChunk(Vector2 coord, HeightMapSettings heightMapSettings, MeshSettings meshSettings, ComputeShaderSettings computeShaderSettings, LODInfo[] detailLevels, int colliderLODIndex, Transform parent, Transform viewer, Material material) {
+		this.coord = coord;
+		this.detailLevels = detailLevels;
+		this.colliderLODIndex = colliderLODIndex;
+		this.computeShaderSettings = computeShaderSettings;
 		this.heightMapSettings = heightMapSettings;
-		this.meshSettings	   = meshSettings;
-		this.viewer			   = viewer;
+		this.meshSettings = meshSettings;
+		this.viewer	= viewer;
 
 		Vector2 position = coord * meshSettings.meshWorldSize;
 		sampleCentre	 = coord * meshSettings.meshWorldSize / meshSettings.meshScale;
@@ -65,13 +67,8 @@ public class TerrainChunk {
 	}
 
 	public void Load() {
-		ThreadedDataRequester.RequestData(() => HeightMapGenerator.GenerateHeightMap(meshSettings.numVertsPerLine, meshSettings.numVertsPerLine, heightMapSettings, sampleCentre), OnHeightMapReceived);
-	}
-
-	void OnHeightMapReceived(object heightMapObject) {
-		this.heightMap = (HeightMap)heightMapObject;
+		heightMap = HeightMapGenerator.GenerateHeightMap(meshSettings.numVertsPerLine, meshSettings.numVertsPerLine, heightMapSettings, computeShaderSettings, sampleCentre);
 		heightMapReceived = true;
-
 		UpdateTerrainChunk();
 	}
 
@@ -160,17 +157,12 @@ class LODMesh {
 		this.lod = lod;
 	}
 
-	void OnMeshDataReceived(object meshDataObject) 
-	{
-		mesh = ((MeshData)meshDataObject).CreateMesh();
-		hasMesh = true;
-
-		updateCallback ();
-	}
-
 	public void RequestMesh(HeightMap heightMap, MeshSettings meshSettings) 
 	{
 		hasRequestedMesh = true;
-		ThreadedDataRequester.RequestData(() => MeshGenerator.GenerateTerrainMesh(heightMap.values, meshSettings, lod), OnMeshDataReceived);
+		mesh = MeshGenerator.GenerateTerrainMesh(heightMap.values, meshSettings, lod).CreateMesh();
+		hasMesh = true;
+
+		updateCallback();
 	}
 }
