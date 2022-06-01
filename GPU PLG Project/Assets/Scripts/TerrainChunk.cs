@@ -67,7 +67,7 @@ public class TerrainChunk {
 	}
 
 	public void Load() {
-		heightMap = HeightMapGenerator.GenerateHeightMap(meshSettings.numVertsPerLine, meshSettings.numVertsPerLine, heightMapSettings, computeShaderSettings, sampleCentre);
+		heightMap = HeightMapGenerator.GenerateHeightMap(meshSettings.numVertsPerLine, meshSettings.numVertsPerLine, heightMapSettings, sampleCentre);
 		heightMapReceived = true;
 		UpdateTerrainChunk();
 	}
