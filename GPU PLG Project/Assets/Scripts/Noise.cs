@@ -9,26 +9,91 @@ public static class Noise {
 	/// </summary>
 	/// <param name="mapWidth"></param>
 	/// <param name="mapHeight"></param>
-	/// <param name="settings"></param>
+	/// <param name="noiseSettings"></param>
 	/// <param name="sampleCentre"></param>
 	/// <returns></returns>
-	public static float[,] GenerateNoiseMap(int mapWidth, int mapHeight, NoiseSettings settings, Vector2 sampleCentre) {
-		float[,] noiseMap = new float[mapWidth,mapHeight];
+	public static float[] GenerateNoiseMap(int mapWidth, int mapHeight, NoiseSettings noiseSettings, ComputeShaderSettings computeShaderSettings, Vector2 sampleCentre) {
 
-		System.Random prng = new System.Random (settings.seed);
-		Vector2[] octaveOffsets = new Vector2[settings.octaves];
+		#region Noise kernel
+		ComputeShader noiseCS = computeShaderSettings.noise;
+
+		// Kernel to execute
+		int kernel = noiseCS.FindKernel("NoiseCS");
+
+		uint[] kernelThreadGroupSizes = new uint[3];
+		noiseCS.GetKernelThreadGroupSizes(kernel,
+			out kernelThreadGroupSizes[0], out kernelThreadGroupSizes[1], out kernelThreadGroupSizes[2]);
+
+		// Create buffers
+		ComputeBuffer octaveOffsetsBuffer;
+		ComputeBuffer resultBuffer;
+
+		octaveOffsetsBuffer = new ComputeBuffer(noiseSettings.octaves, sizeof(float) * 2);
+		resultBuffer = new ComputeBuffer(mapWidth * mapHeight, sizeof(float));
+
+		// Set variables
+		System.Random prng = new System.Random(noiseSettings.seed);
+		Vector2[] octaveOffsets = new Vector2[noiseSettings.octaves];
+
+		float maxPossibleHeight = 0;
+		float amplitude = 1;
+
+		for (int i = 0; i < noiseSettings.octaves; i++)
+		{
+			float offsetX = prng.Next(-100000, 100000) + noiseSettings.offset.x + sampleCentre.x;
+			float offsetY = prng.Next(-100000, 100000) - noiseSettings.offset.y - sampleCentre.y;
+			octaveOffsets[i] = new Vector2(offsetX, offsetY);
+
+			maxPossibleHeight += amplitude;
+			amplitude *= noiseSettings.persistance;
+		}
+
+		noiseCS.SetFloat("mapWidth", mapWidth);
+		noiseCS.SetFloat("mapHeight", mapHeight);
+		noiseCS.SetFloat("persistance", noiseSettings.persistance);
+		noiseCS.SetFloat("lacunarity", noiseSettings.lacunarity);
+		noiseCS.SetFloat("scale", noiseSettings.scale);
+		noiseCS.SetInt("octaves", noiseSettings.octaves);
+
+		int[] threadGroups = {Mathf.CeilToInt(mapWidth  / kernelThreadGroupSizes[0]),
+							  Mathf.CeilToInt(mapHeight / kernelThreadGroupSizes[1])};
+
+		// Set buffers
+		noiseCS.SetBuffer(kernel, "octaveOffsets", octaveOffsetsBuffer);
+		noiseCS.SetBuffer(kernel, "Result", resultBuffer);
+
+		// Call kernel
+		noiseCS.Dispatch(kernel, threadGroups[0], threadGroups[1], 1);
+
+		// Get result
+		float[] noiseMap = new float[mapWidth * mapHeight];
+		resultBuffer.GetData(noiseMap);
+
+		//Debug.Log(noiseMap[0]);
+
+		// Free memory
+		octaveOffsetsBuffer.Dispose();
+		resultBuffer.Dispose();
+
+		#endregion
+
+		/*
+		float[] noiseMap = new float[mapWidth * mapHeight];
+
+		System.Random prng = new System.Random (noiseSettings.seed);
+		Vector2[] octaveOffsets = new Vector2[noiseSettings.octaves];
 
 		float maxPossibleHeight = 0;
 		float amplitude = 1;
 		float frequency = 1;
 
-		for (int i = 0; i < settings.octaves; i++) {
-			float offsetX = prng.Next (-100000, 100000) + settings.offset.x + sampleCentre.x;
-			float offsetY = prng.Next (-100000, 100000) - settings.offset.y - sampleCentre.y;
+		for (int i = 0; i < noiseSettings.octaves; i++) {
+			float offsetX = prng.Next (-100000, 100000) + noiseSettings.offset.x + sampleCentre.x;
+			float offsetY = prng.Next (-100000, 100000) - noiseSettings.offset.y - sampleCentre.y;
 			octaveOffsets [i] = new Vector2 (offsetX, offsetY);
 
 			maxPossibleHeight += amplitude;
-			amplitude *= settings.persistance;
+			amplitude *= noiseSettings.persistance;
 		}
 
 		float maxLocalNoiseHeight = float.MinValue;
@@ -45,16 +110,16 @@ public static class Noise {
 				frequency = 1;
 				float noiseHeight = 0;
 
-				for (int i = 0; i < settings.octaves; i++) {
-					float sampleX = (x - halfWidth  + octaveOffsets[i].x) / settings.scale * frequency;
-					float sampleY = (y - halfHeight + octaveOffsets[i].y) / settings.scale * frequency;
+				for (int i = 0; i < noiseSettings.octaves; i++) {
+					float sampleX = (x - halfWidth  + octaveOffsets[i].x) / noiseSettings.scale * frequency;
+					float sampleY = (y - halfHeight + octaveOffsets[i].y) / noiseSettings.scale * frequency;
 
 					//Value between -1 and 1
 					float perlinValue = Mathf.PerlinNoise(sampleX, sampleY) * 2 - 1;
 					noiseHeight += perlinValue * amplitude;
 
-					amplitude *= settings.persistance;
-					frequency *= settings.lacunarity;
+					amplitude *= noiseSettings.persistance;
+					frequency *= noiseSettings.lacunarity;
 				}
 
 				if (noiseHeight > maxLocalNoiseHeight) {
@@ -63,23 +128,23 @@ public static class Noise {
 				if (noiseHeight < minLocalNoiseHeight) {
 					minLocalNoiseHeight = noiseHeight;
 				}
-				noiseMap[x, y] = noiseHeight;
+				noiseMap[y * mapWidth + x] = noiseHeight;
 
 				// If normalize mode is global, values are gonna be above 0
-				if (settings.normalizeMode == NormalizeMode.Global) {
-					float normalizedHeight = (noiseMap[x, y] + 1) / (maxPossibleHeight / 0.9f);
-					noiseMap[x, y] = Mathf.Clamp(normalizedHeight, 0, int.MaxValue);
+				if (noiseSettings.normalizeMode == NormalizeMode.Global) {
+					float normalizedHeight = (noiseMap[x + y * mapWidth] + 1) / (maxPossibleHeight / 0.9f);
+					noiseMap[y * mapWidth + x] = Mathf.Clamp(normalizedHeight, 0, int.MaxValue);
 				}
 			}
 		}
 
-		if (settings.normalizeMode == NormalizeMode.Local) {
+		if (noiseSettings.normalizeMode == NormalizeMode.Local) {
 			for (int y = 0; y < mapHeight; y++) {
 				for (int x = 0; x < mapWidth; x++) {
-					noiseMap[x, y] = Mathf.InverseLerp(minLocalNoiseHeight, maxLocalNoiseHeight, noiseMap[x, y]);
+					noiseMap[y * mapWidth + x] = Mathf.InverseLerp(minLocalNoiseHeight, maxLocalNoiseHeight, noiseMap[y * mapWidth + x]);
 				}
 			}
-		}
+		}*/
 
 		return noiseMap;
 	}

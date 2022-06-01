@@ -2,7 +2,7 @@
 
 public static class MeshGenerator
 {
-	public static MeshData GenerateTerrainMesh(float[,] heightMap, MeshSettings meshSettings, int levelOfDetail)
+	public static MeshData GenerateTerrainMesh(float[] heightMap, MeshSettings meshSettings, int levelOfDetail)
 	{
 		int skipIncrement = (levelOfDetail == 0) ? 1 : levelOfDetail * 2;
 		int numVertsPerLine = meshSettings.numVertsPerLine;
@@ -51,7 +51,7 @@ public static class MeshGenerator
 					int vertexIndex = vertexIndicesMap[x, y];
 					Vector2 percent			 = new Vector2(x - 1, y - 1) / (numVertsPerLine - 3);
 					Vector2 vertexPosition2D = topLeft + new Vector2(percent.x, -percent.y) * meshSettings.meshWorldSize;
-					float height = heightMap[x, y];
+					float height = heightMap[y * numVertsPerLine + x];
 
 					if (isEdgeConnectionVertex)
 					{
@@ -63,8 +63,8 @@ public static class MeshGenerator
 						Coord coordA = new Coord(isVertical ? x : x - dstToMainVertexA, isVertical ? y - dstToMainVertexA : y);
 						Coord coordB = new Coord(isVertical ? x : x + dstToMainVertexB, isVertical ? y + dstToMainVertexB : y);
 
-						float heightMainVertexA = heightMap[coordA.x, coordA.y];
-						float heightMainVertexB = heightMap[coordB.x, coordB.y];
+						float heightMainVertexA = heightMap[coordA.y * numVertsPerLine + coordA.x];
+						float heightMainVertexB = heightMap[coordA.y * numVertsPerLine + coordA.x];
 
 						height = heightMainVertexA * (1 - dstPercentFromAToB) + heightMainVertexB * dstPercentFromAToB;
 

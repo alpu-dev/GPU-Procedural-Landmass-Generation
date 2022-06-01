@@ -6,14 +6,14 @@ public static class HeightMapGenerator {
 	/// </summary>
 	/// <param name="width"></param>
 	/// <param name="height"></param>
-	/// <param name="settings"></param>
+	/// <param name="noiseSettings"></param>
 	/// <param name="sampleCentre"></param>
 	/// <returns></returns>
-	public static HeightMap GenerateHeightMap(int width, int height, HeightMapSettings settings, Vector2 sampleCentre) 
+	public static HeightMap GenerateHeightMap(int width, int height, HeightMapSettings noiseSettings, ComputeShaderSettings computeShaderSettings, Vector2 sampleCentre) 
 	{
-		float[,] values = Noise.GenerateNoiseMap(width, height, settings.noiseSettings, sampleCentre);
+		float[] values = Noise.GenerateNoiseMap(width, height, noiseSettings.noiseSettings, computeShaderSettings, sampleCentre);
 
-		AnimationCurve heightCurve_threadsafe = new AnimationCurve (settings.heightCurve.keys);
+		AnimationCurve heightCurve_threadsafe = new AnimationCurve (noiseSettings.heightCurve.keys);
 
 		float minValue = float.MaxValue;
 		float maxValue = float.MinValue;
@@ -22,16 +22,12 @@ public static class HeightMapGenerator {
 		{
 			for (int j = 0; j < height; j++) 
 			{
-				values[i, j] *= heightCurve_threadsafe.Evaluate(values [i, j]) * settings.heightMultiplier;
+				int id = j * width + i;
 
-				if (values[i, j] > maxValue) 
-				{
-					maxValue = values[i, j];
-				}
-				if (values[i, j] < minValue) 
-				{
-					minValue = values[i, j];
-				}
+				values[id] *= heightCurve_threadsafe.Evaluate(values[id]) * noiseSettings.heightMultiplier;
+
+				maxValue = Mathf.Max(maxValue, values[id]);
+				minValue = Mathf.Min(minValue, values[id]);
 			}
 		}
 
@@ -41,11 +37,11 @@ public static class HeightMapGenerator {
 
 public struct HeightMap 
 {
-	public readonly float[,] values;
+	public readonly float[] values;
 	public readonly float minValue;
 	public readonly float maxValue;
 
-	public HeightMap(float[,] values, float minValue, float maxValue)
+	public HeightMap(float[] values, float minValue, float maxValue)
 	{
 		this.values   = values;
 		this.minValue = minValue;

@@ -16,14 +16,14 @@ public static class TextureGenerator {
 	public static Texture2D TextureFromHeightMap(HeightMap heightMap) 
 	{
 		int width  = heightMap.values.GetLength(0);
-		int height = heightMap.values.GetLength(1);
+		int height = heightMap.values.GetLength(0);
 
 		Color[] colourMap = new Color[width * height];
 		for (int y = 0; y < height; y++) 
 		{
 			for (int x = 0; x < width; x++) 
 			{
-				colourMap[y * width + x] = Color.Lerp(Color.black, Color.white, Mathf.InverseLerp(heightMap.minValue,heightMap.maxValue,heightMap.values [x, y]));
+				colourMap[y * width + x] = Color.Lerp(Color.black, Color.white, Mathf.InverseLerp(heightMap.minValue,heightMap.maxValue,heightMap.values[y * width + x]));
 			}
 		}
 

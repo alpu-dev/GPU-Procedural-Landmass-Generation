@@ -13,7 +13,7 @@ public class TerrainGenerator : MonoBehaviour {
 	public MeshSettings	meshSettings;
 	public HeightMapSettings heightMapSettings;
 	public ComputeShaderSettings computeShaderSettings;
-
+	
 	public Transform viewer;
 	public Material  mapMaterial;
 

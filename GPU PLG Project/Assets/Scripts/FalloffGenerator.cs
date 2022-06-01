@@ -11,8 +11,8 @@ public static class FalloffGenerator {
 	/// </summary>
 	/// <param name="size">Size of the map</param>
 	/// <returns>Filled bidimensional matrix of size * size</returns>
-	public static float[,] GenerateFalloffMap(int size) {
-		float[,] map = new float[size,size];
+	public static float[] GenerateFalloffMap(int size) {
+		float[] map = new float[size * size];
 
 		for (int i = 0; i < size; i++) {
 			for (int j = 0; j < size; j++) {
@@ -20,7 +20,7 @@ public static class FalloffGenerator {
 				float y = j / (float)size * 2 - 1;
 
 				float value = Mathf.Max (Mathf.Abs (x), Mathf.Abs (y));
-				map [i, j] = Evaluate(value);
+				map [i * size + j] = Evaluate(value);
 			}
 		}
 

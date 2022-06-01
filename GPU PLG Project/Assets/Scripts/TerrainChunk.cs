@@ -25,8 +25,8 @@ public class TerrainChunk {
 	float maxViewDst;
 	int   previousLODIndex = -1;
 
-	HeightMapSettings heightMapSettings;
 	ComputeShaderSettings computeShaderSettings;
+	HeightMapSettings heightMapSettings;
 	MeshSettings meshSettings;
 	Transform viewer;
 
@@ -67,7 +67,7 @@ public class TerrainChunk {
 	}
 
 	public void Load() {
-		heightMap = HeightMapGenerator.GenerateHeightMap(meshSettings.numVertsPerLine, meshSettings.numVertsPerLine, heightMapSettings, sampleCentre);
+		heightMap = HeightMapGenerator.GenerateHeightMap(meshSettings.numVertsPerLine, meshSettings.numVertsPerLine, heightMapSettings, computeShaderSettings, sampleCentre);
 		heightMapReceived = true;
 		UpdateTerrainChunk();
 	}
