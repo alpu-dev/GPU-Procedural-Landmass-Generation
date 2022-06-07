@@ -1,17 +1,15 @@
 // Each #kernel tells which function to compile; you can have many kernels
 #pragma kernel NoiseCS
 
-// Create a RenderTexture with enableRandomWrite flag and set it
-// with cs.SetTexture
-RWStructuredBuffer<float> Result;
+RWStructuredBuffer<float> noiseResult;
 StructuredBuffer<float2> octaveOffsets;
 
-uint mapWidth;
-uint mapHeight;
+int   octaves;
+uint  mapWidth;
+uint  mapHeight;
 float persistance;
 float lacunarity;
 float scale;
-int octaves;
 
 void Unity_GradientNoise_float(float2 UV, float Scale, out float Out);
 float2 unity_gradientNoise_dir(float2 p);
@@ -25,28 +23,29 @@ void NoiseCS (uint3 id : SV_DispatchThreadID)
     float noiseHeight  = 0;
     float _persistance = persistance;
     float _lacunarity  = lacunarity;
-    uint _mapWidth = mapWidth;
-    uint _mapHeight = mapHeight;
     float _scale       = scale;
+    uint  _mapWidth    = mapWidth;
+    uint  _mapHeight   = mapHeight;
 
-    /*for (int i = 0; i < octaves; i++)
+    
+    for (int i = 0; i < octaves; i++)
     {
         // Could be improved by using shared or local memory
         float sampleX = (id.x - _mapWidth  / 2 + octaveOffsets[i].x) / _scale * frequency;
         float sampleY = (id.y - _mapHeight / 2 + octaveOffsets[i].y) / _scale * frequency;
-
+        
         float perlinValue;
         Unity_GradientNoise_float(octaveOffsets[i], _scale, perlinValue);
-        perlinValue = perlinValue * 2 - 1;
+        perlinValue *= 2 - 1;
 
         noiseHeight += perlinValue * amplitude;
         amplitude   *= _persistance;
         frequency   *= _lacunarity;
-    }*/
+    }
     
     if (id.x < _mapWidth && id.y < _mapHeight)
     {
-        Result[id.x + id.y * _mapWidth] = sin(id.x) * 100;
+        noiseResult[id.x + id.y * _mapWidth] = noiseHeight;
     }
 }
 

@@ -17,20 +17,6 @@ public static class Noise {
 		#region Noise kernel
 		ComputeShader noiseCS = computeShaderSettings.noise;
 
-		// Kernel to execute
-		int kernel = noiseCS.FindKernel("NoiseCS");
-
-		uint[] kernelThreadGroupSizes = new uint[3];
-		noiseCS.GetKernelThreadGroupSizes(kernel,
-			out kernelThreadGroupSizes[0], out kernelThreadGroupSizes[1], out kernelThreadGroupSizes[2]);
-
-		// Create buffers
-		ComputeBuffer octaveOffsetsBuffer;
-		ComputeBuffer resultBuffer;
-
-		octaveOffsetsBuffer = new ComputeBuffer(noiseSettings.octaves, sizeof(float) * 2);
-		resultBuffer = new ComputeBuffer(mapWidth * mapHeight, sizeof(float));
-
 		// Set variables
 		System.Random prng = new System.Random(noiseSettings.seed);
 		Vector2[] octaveOffsets = new Vector2[noiseSettings.octaves];
@@ -48,32 +34,44 @@ public static class Noise {
 			amplitude *= noiseSettings.persistance;
 		}
 
-		noiseCS.SetFloat("mapWidth", mapWidth);
-		noiseCS.SetFloat("mapHeight", mapHeight);
+		noiseCS.SetFloat("mapWidth",	mapWidth);
+		noiseCS.SetFloat("mapHeight",	mapHeight);
+		noiseCS.SetFloat("scale",		noiseSettings.scale);
+		noiseCS.SetFloat("lacunarity",  noiseSettings.lacunarity);
 		noiseCS.SetFloat("persistance", noiseSettings.persistance);
-		noiseCS.SetFloat("lacunarity", noiseSettings.lacunarity);
-		noiseCS.SetFloat("scale", noiseSettings.scale);
-		noiseCS.SetInt("octaves", noiseSettings.octaves);
+		noiseCS.SetInt	("octaves",		noiseSettings.octaves);
 
-		int[] threadGroups = {Mathf.CeilToInt(mapWidth  / kernelThreadGroupSizes[0]),
-							  Mathf.CeilToInt(mapHeight / kernelThreadGroupSizes[1])};
+		// Kernel to execute
+		int kernel = noiseCS.FindKernel("NoiseCS");
+
+		// Create buffers
+		ComputeBuffer octaveOffsetsBuffer;
+		ComputeBuffer noiseBuffer;
+
+		octaveOffsetsBuffer = new ComputeBuffer(noiseSettings.octaves, sizeof(float) * 2);
+		noiseBuffer			= new ComputeBuffer(mapWidth * mapHeight,  sizeof(float)	);
 
 		// Set buffers
 		noiseCS.SetBuffer(kernel, "octaveOffsets", octaveOffsetsBuffer);
-		noiseCS.SetBuffer(kernel, "Result", resultBuffer);
+		noiseCS.SetBuffer(kernel, "noiseResult",   noiseBuffer);
+
+		// Kernel config 
+		uint[] kernelThreadGroupSizes = new uint[3];
+		noiseCS.GetKernelThreadGroupSizes(kernel, out kernelThreadGroupSizes[0], out kernelThreadGroupSizes[1], out kernelThreadGroupSizes[2]);
+		
+		int[] threadGroups = {Mathf.CeilToInt(mapWidth  / kernelThreadGroupSizes[0]) + 1,
+							  Mathf.CeilToInt(mapHeight / kernelThreadGroupSizes[1]) + 1};
 
 		// Call kernel
 		noiseCS.Dispatch(kernel, threadGroups[0], threadGroups[1], 1);
 
 		// Get result
 		float[] noiseMap = new float[mapWidth * mapHeight];
-		resultBuffer.GetData(noiseMap);
-
-		//Debug.Log(noiseMap[0]);
+		noiseBuffer.GetData(noiseMap);
 
 		// Free memory
 		octaveOffsetsBuffer.Dispose();
-		resultBuffer.Dispose();
+		noiseBuffer.Dispose();
 
 		#endregion
 

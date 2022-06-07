@@ -9,7 +9,7 @@ public static class MeshGenerator
 
 		Vector2 topLeft = new Vector2(-1, 1) * meshSettings.meshWorldSize / 2f;
 
-		MeshData meshData = new MeshData(numVertsPerLine, skipIncrement, meshSettings.useFlatShading);
+		MeshData meshData = new MeshData(numVertsPerLine, skipIncrement);
 
 		int[,] vertexIndicesMap = new int[numVertsPerLine, numVertsPerLine];
 		int meshVertexIndex = 0;
@@ -141,12 +141,9 @@ public class MeshData
 	EdgeConnectionVertexData[] edgeConnectionVertices;
 	int edgeConnectionVertexIndex;
 
-	bool useFlatShading;
 
-	public MeshData(int numVertsPerLine, int skipIncrement, bool useFlatShading)
+	public MeshData(int numVertsPerLine, int skipIncrement)
 	{
-		this.useFlatShading = useFlatShading;
-
 		int numMeshEdgeVertices		  = (numVertsPerLine - 2) * 4 - 4;
 		int numEdgeConnectionVertices = (skipIncrement   - 1) * (numVertsPerLine - 5) / skipIncrement * 4;
 		int numMainVerticesPerLine	  = (numVertsPerLine - 5) / skipIncrement + 1;
@@ -271,15 +268,8 @@ public class MeshData
 
 	public void ProcessMesh()
 	{
-		if (useFlatShading)
-		{
-			FlatShading();
-		}
-		else
-		{
-			BakeNormals();
-			ProcessEdgeConnectionVertices();
-		}
+		BakeNormals();
+		ProcessEdgeConnectionVertices();
 	}
 
 	void BakeNormals()
@@ -309,15 +299,8 @@ public class MeshData
 		mesh.vertices  = vertices;
 		mesh.triangles = triangles;
 		mesh.uv		   = uvs;
+		mesh.normals   = bakedNormals;
 
-		if (useFlatShading)
-		{
-			mesh.RecalculateNormals();
-		}
-		else
-		{
-			mesh.normals = bakedNormals;
-		}
 		return mesh;
 	}
 }
