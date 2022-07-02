@@ -34,12 +34,12 @@ public static class Noise {
 			amplitude *= noiseSettings.persistance;
 		}
 
-		noiseCS.SetFloat("mapWidth",	mapWidth);
-		noiseCS.SetFloat("mapHeight",	mapHeight);
+		noiseCS.SetInt  ("mapWidth",	mapWidth);
+		noiseCS.SetInt  ("mapHeight",	mapHeight);
+		noiseCS.SetInt	("octaves",		noiseSettings.octaves);
 		noiseCS.SetFloat("scale",		noiseSettings.scale);
 		noiseCS.SetFloat("lacunarity",  noiseSettings.lacunarity);
 		noiseCS.SetFloat("persistance", noiseSettings.persistance);
-		noiseCS.SetInt	("octaves",		noiseSettings.octaves);
 
 		// Kernel to execute
 		int kernel = noiseCS.FindKernel("NoiseCS");
@@ -58,7 +58,7 @@ public static class Noise {
 		// Kernel config 
 		uint[] kernelThreadGroupSizes = new uint[3];
 		noiseCS.GetKernelThreadGroupSizes(kernel, out kernelThreadGroupSizes[0], out kernelThreadGroupSizes[1], out kernelThreadGroupSizes[2]);
-		
+
 		int[] threadGroups = {Mathf.CeilToInt(mapWidth  / kernelThreadGroupSizes[0]) + 1,
 							  Mathf.CeilToInt(mapHeight / kernelThreadGroupSizes[1]) + 1};
 

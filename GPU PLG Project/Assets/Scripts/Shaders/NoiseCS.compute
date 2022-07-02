@@ -43,6 +43,7 @@ void NoiseCS (uint3 id : SV_DispatchThreadID)
         frequency   *= _lacunarity;
     }
     
+        
     if (id.x < _mapWidth && id.y < _mapHeight)
     {
         noiseResult[id.x + id.y * _mapWidth] = noiseHeight;
