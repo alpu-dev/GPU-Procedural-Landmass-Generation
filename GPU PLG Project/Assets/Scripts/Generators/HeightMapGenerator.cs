@@ -4,7 +4,7 @@ public static class HeightMapGenerator
 {
     public static HeightMap GenerateHeightMap(Vector3Int mapDim, HeightMapSettings noiseSettings, ComputeShaderSettings computeShaderSettings, Vector2 sampleCentre)
     {
-        float[] values = Noise.GenerateNoiseMap(mapDim, noiseSettings.noiseSettings, computeShaderSettings, sampleCentre);
+        float[] values = NoiseGenerator.GenerateNoiseMap(mapDim, noiseSettings.noiseSettings, computeShaderSettings, sampleCentre);
 
         AnimationCurve heightCurve_threadsafe = new AnimationCurve(noiseSettings.heightCurve.keys);
 

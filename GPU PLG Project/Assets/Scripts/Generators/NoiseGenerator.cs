@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 using VectorTools;
 
-public static class Noise
+public static class NoiseGenerator
 {
     public enum NormalizeMode { Local, Global };
 
@@ -159,7 +159,7 @@ public static class Noise
 [System.Serializable]
 public class NoiseSettings
 {
-    public Noise.NormalizeMode normalizeMode;
+    public NoiseGenerator.NormalizeMode normalizeMode;
 
     public float scale = 50;
 
