@@ -4,50 +4,56 @@
 RWStructuredBuffer<float> noiseResult;
 StructuredBuffer<float2> octaveOffsets;
 
+uint3 mapDim;
+uint3 groupDim;
+
 int   octaves;
-uint  mapWidth;
-uint  mapHeight;
-float persistance;
-float lacunarity;
 float scale;
+float lacunarity;
+float persistance;
+float maxPossibleHeight;
 
 void Unity_GradientNoise_float(float2 UV, float Scale, out float Out);
 float2 unity_gradientNoise_dir(float2 p);
 float unity_gradientNoise(float2 p);
 
+// https://docs.microsoft.com/en-us/windows/win32/direct3dhlsl/sv-dispatchthreadid
 [numthreads(8,8,1)]
-void NoiseCS (uint3 id : SV_DispatchThreadID)
+void NoiseCS (uint3 globalThreadID : SV_DispatchThreadID, uint3 groupID : SV_GroupID, uint threadGroupID : SV_GroupIndex)
 {
-    float amplitude    = 1;
-    float frequency    = 1;
-    float noiseHeight  = 0;
-    float _persistance = persistance;
-    float _lacunarity  = lacunarity;
-    float _scale       = scale;
-    uint  _mapWidth    = mapWidth;
-    uint  _mapHeight   = mapHeight;
-
+    uint3 _mapDim   = mapDim;
+    uint3 _groupDim = groupDim;
     
+    uint threadID = threadGroupID + (64 * (groupID.x + groupID.y * groupDim.x));
+    
+    float _amplitude   = 1;
+    float _frequency   = 1;
+    float _noiseHeight = 0;
+    float _scale       = scale;
+    float _lacunarity  = lacunarity;
+    float _persistance = persistance;
+    float _maxPossibleHeight = maxPossibleHeight;
+
     for (int i = 0; i < octaves; i++)
     {
         // Could be improved by using shared or local memory
-        float sampleX = (id.x - _mapWidth  / 2 + octaveOffsets[i].x) / _scale * frequency;
-        float sampleY = (id.y - _mapHeight / 2 + octaveOffsets[i].y) / _scale * frequency;
+        float sampleX = (globalThreadID.x - (_mapDim.x / 2) + octaveOffsets[i].x) / _scale * _frequency;
+        float sampleY = (globalThreadID.y - (_mapDim.y / 2) + octaveOffsets[i].y) / _scale * _frequency;
         
         float perlinValue;
-        Unity_GradientNoise_float(octaveOffsets[i], _scale, perlinValue);
+        Unity_GradientNoise_float(float2(sampleX, sampleY), _scale, perlinValue);
         perlinValue *= 2 - 1;
 
-        noiseHeight += perlinValue * amplitude;
-        amplitude   *= _persistance;
-        frequency   *= _lacunarity;
+        _noiseHeight += perlinValue * _amplitude;
+        _amplitude   *= _persistance;
+        _frequency   *= _lacunarity;
     }
-    
-        
-    if (id.x < _mapWidth && id.y < _mapHeight)
-    {
-        noiseResult[id.x + id.y * _mapWidth] = noiseHeight;
-    }
+
+    float normalizedHeight = (_noiseHeight + 1) / (_maxPossibleHeight / 0.9f);
+    _noiseHeight = clamp(normalizedHeight, 0, 99999);
+
+    //noiseResult[threadID] = threadID;
+    noiseResult[threadID] = _noiseHeight;
 }
 
 float2 unity_gradientNoise_dir(float2 p)
