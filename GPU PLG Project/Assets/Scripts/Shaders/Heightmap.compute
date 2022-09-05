@@ -1,0 +1,64 @@
+// Each #kernel tells which function to compile; you can have many kernels
+#pragma kernel Heightmap
+
+struct CurveKey {
+    float time;
+    float value;
+    float inTangent;
+    float outTangent;
+};
+
+RWStructuredBuffer<float> heightmapResult;
+StructuredBuffer<CurveKey> curveKeysBuffer;
+
+uint3 groupDim;
+float heightmapMultiplier;
+
+float Evaluate(float value);
+float EvaluateAux(CurveKey lck, CurveKey rck, float t);
+void FindCurveKeys(float value, out CurveKey leftKey, out CurveKey rightKey);
+
+[numthreads(8,8,1)]
+void Heightmap (uint3 globalThreadID : SV_DispatchThreadID, uint3 groupID : SV_GroupID, uint threadGroupID : SV_GroupIndex) {
+    uint threadID = threadGroupID + (64 * (groupID.x + groupID.y * groupDim.x));
+    heightmapResult[threadID] *= Evaluate(heightmapResult[threadID]) * heightmapMultiplier;
+}
+
+float Evaluate(float value) {
+    CurveKey leftCurveKey;
+    CurveKey rightCurveKey;
+    FindCurveKeys(value, leftCurveKey, rightCurveKey);
+    return EvaluateAux(leftCurveKey, rightCurveKey, value);
+}
+
+// Receives the initial and final animation keys that form the bezier curves and the value to be evaluated.
+float EvaluateAux(CurveKey lck, CurveKey rck, float t) {
+    float p1x = lck.time;
+    float p1y = lck.value;
+    float tp1 = lck.outTangent;
+    float p2x = rck.time;
+    float p2y = rck.value;
+    float tp2 = rck.inTangent;
+
+    float a = (p1x * tp1 + p1x * tp2 - p2x * tp1 - p2x * tp2 - 2 * p1y + 2 * p2y) / (p1x * p1x * p1x - p2x * p2x * p2x + 3 * p1x * p2x * p2x - 3 * p1x * p1x * p2x);
+    float b = ((-p1x * p1x * tp1 - 2 * p1x * p1x * tp2 + 2 * p2x * p2x * tp1 + p2x * p2x * tp2 - p1x * p2x * tp1 + p1x * p2x * tp2 + 3 * p1x * p1y - 3 * p1x * p2y + 3 * p1y * p2x - 3 * p2x * p2y) / (p1x * p1x * p1x - p2x * p2x * p2x + 3 * p1x * p2x * p2x - 3 * p1x * p1x * p2x));
+    float c = ((p1x * p1x * p1x * tp2 - p2x * p2x * p2x * tp1 - p1x * p2x * p2x * tp1 - 2 * p1x * p2x * p2x * tp2 + 2 * p1x * p1x * p2x * tp1 + p1x * p1x * p2x * tp2 - 6 * p1x * p1y * p2x + 6 * p1x * p2x * p2y) / (p1x * p1x * p1x - p2x * p2x * p2x + 3 * p1x * p2x * p2x - 3 * p1x * p1x * p2x));
+    float d = ((p1x * p2x * p2x * p2x * tp1 - p1x * p1x * p2x * p2x * tp1 + p1x * p1x * p2x * p2x * tp2 - p1x * p1x * p1x * p2x * tp2 - p1y * p2x * p2x * p2x + p1x * p1x * p1x * p2y + 3 * p1x * p1y * p2x * p2x - 3 * p1x * p1x * p2x * p2y) / (p1x * p1x * p1x - p2x * p2x * p2x + 3 * p1x * p2x * p2x - 3 * p1x * p1x * p2x));
+
+    return a * (t * t * t) + b * (t * t) + c * t + d;
+}
+
+void FindCurveKeys(float value, out CurveKey leftKey, out CurveKey rightKey) {
+    uint bufferLenght;
+    uint bufferStride;
+
+    curveKeysBuffer.GetDimensions(bufferLenght, bufferStride);
+
+    for (uint i = 1; i < bufferLenght; i++) {
+        if (value < curveKeysBuffer[i].time) {
+            leftKey = curveKeysBuffer[i - 1];
+            rightKey = curveKeysBuffer[i];
+            break;
+        }
+    }
+}

@@ -1,0 +1,79 @@
+// Each #kernel tells which function to compile; you can have many kernels
+#pragma kernel Noise
+
+RWStructuredBuffer<float> noiseResult;
+StructuredBuffer<float2> octaveOffsets;
+
+uint3 mapDim;
+uint3 groupDim;
+
+int   octaves;
+float scale;
+float lacunarity;
+float persistance;
+float maxPossibleHeight;
+
+void Unity_GradientNoise_float(float2 UV, float Scale, out float Out);
+float2 unity_gradientNoise_dir(float2 p);
+float unity_gradientNoise(float2 p);
+
+// https://docs.microsoft.com/en-us/windows/win32/direct3dhlsl/sv-dispatchthreadid
+[numthreads(8,8,1)]
+void Noise (uint3 globalThreadID : SV_DispatchThreadID, uint3 groupID : SV_GroupID, uint threadGroupID : SV_GroupIndex) {
+    uint3 _mapDim   = mapDim;
+    uint3 _groupDim = groupDim;
+    
+    uint threadID = threadGroupID + (64 * (groupID.x + groupID.y * groupDim.x));
+    
+    float _amplitude   = 1;
+    float _frequency   = 1;
+    float _noiseHeight = 0;
+    float _scale       = scale;
+    float _lacunarity  = lacunarity;
+    float _persistance = persistance;
+    float _maxPossibleHeight = maxPossibleHeight;
+
+    for (int i = 0; i < octaves; i++) {
+        // Could be improved by using shared or local memory
+        float sampleX = (globalThreadID.x - (_mapDim.x / 2) + octaveOffsets[i].x) / _scale * _frequency;
+        float sampleY = (globalThreadID.y - (_mapDim.y / 2) + octaveOffsets[i].y) / _scale * _frequency;
+        
+        float perlinValue;
+        Unity_GradientNoise_float(float2(sampleX, sampleY), _scale, perlinValue);
+        perlinValue *= 2 - 1;
+
+        _noiseHeight += perlinValue * _amplitude;
+        _amplitude   *= _persistance;
+        _frequency   *= _lacunarity;
+    }
+
+    float normalizedHeight = (_noiseHeight + 1) / (_maxPossibleHeight / 0.9f);
+    _noiseHeight = clamp(normalizedHeight, 0, 1);
+
+    // Meter un if por si se pasa de indice
+    noiseResult[threadID] = clamp(sin(threadID) * cos(threadID), 0, 1);
+    // noiseResult[threadID] = _noiseHeight;
+}
+
+float2 unity_gradientNoise_dir(float2 p) {
+    p = p % 289;
+    float x = (34 * p.x + 1) * p.x % 289 + p.y;
+    x = (34 * x + 1) * x % 289;
+    x = frac(x / 41) * 2 - 1;
+    return normalize(float2(x - floor(x + 0.5), abs(x) - 0.5));
+}
+
+float unity_gradientNoise(float2 p) {
+    float2 ip = floor(p);
+    float2 fp = frac(p);
+    float d00 = dot(unity_gradientNoise_dir(ip), fp);
+    float d01 = dot(unity_gradientNoise_dir(ip + float2(0, 1)), fp - float2(0, 1));
+    float d10 = dot(unity_gradientNoise_dir(ip + float2(1, 0)), fp - float2(1, 0));
+    float d11 = dot(unity_gradientNoise_dir(ip + float2(1, 1)), fp - float2(1, 1));
+    fp = fp * fp * fp * (fp * (fp * 6 - 15) + 10);
+    return lerp(lerp(d00, d01, fp.y), lerp(d10, d11, fp.y), fp.x);
+}
+
+void Unity_GradientNoise_float(float2 UV, float Scale, out float Out) {
+    Out = unity_gradientNoise(UV * Scale) + 0.5;
+}
