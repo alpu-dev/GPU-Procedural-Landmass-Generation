@@ -1,76 +1,90 @@
 ﻿using UnityEngine;
 using System.Collections;
 
-public class MapPreview : MonoBehaviour {
+public class MapPreview : MonoBehaviour
+{
 
-	public Renderer textureRender;
-	public MeshFilter meshFilter;
-	public MeshRenderer meshRenderer;
+    public Renderer textureRender;
+    public MeshFilter meshFilter;
+    public MeshRenderer meshRenderer;
 
-	public enum DrawMode {NoiseMap, Mesh, FalloffMap};
-	public DrawMode drawMode;
+    public enum DrawMode { NoiseMap, Mesh, FalloffMap };
+    public DrawMode drawMode;
 
-	public MeshSettings meshSettings;
-	public HeightMapSettings heightMapSettings;
-	public TextureData textureData;
+    public Settings settings;
 
-	public Material terrainMaterial;
+    public Material terrainMaterial;
 
-	[Range(0,MeshSettings.numSupportedLODs-1)]
-	public int editorPreviewLOD;
-	public bool autoUpdate;
+    [Range(0, MeshSettings.numSupportedLODs - 1)]
+    public int editorPreviewLOD;
+    public bool autoUpdate;
 
-	public void DrawMapInEditor() {
-		textureData.ApplyToMaterial (terrainMaterial);
-		textureData.UpdateMeshHeights (terrainMaterial, heightMapSettings.minHeight, heightMapSettings.maxHeight);
-		HeightMap heightMap = HeightMapGenerator.GenerateHeightMap (meshSettings.numVertsPerLine, meshSettings.numVertsPerLine, heightMapSettings, Vector2.zero);
+    public void DrawMapInEditor()
+    {
+        settings.textureData.ApplyToMaterial(terrainMaterial, settings);
+        settings.textureData.UpdateMeshHeights(terrainMaterial, settings);
+        HeightMap heightMap = HeightMapGenerator.GenerateHeightMap(settings, Vector2.zero);
 
-		if (drawMode == DrawMode.NoiseMap) {
-			DrawTexture (TextureGenerator.TextureFromHeightMap (heightMap));
-		} else if (drawMode == DrawMode.Mesh) {
-			DrawMesh (MeshGenerator.GenerateTerrainMesh (heightMap.values,meshSettings, editorPreviewLOD));
-		} else if (drawMode == DrawMode.FalloffMap) {
-			DrawTexture(TextureGenerator.TextureFromHeightMap(new HeightMap(FalloffGenerator.GenerateFalloffMap(meshSettings.numVertsPerLine),0,1)));
-		}
-	}
+        if (drawMode == DrawMode.NoiseMap)
+        {
+            DrawTexture(TextureGenerator.TextureFromHeightMap(heightMap));
+        }
+        else if (drawMode == DrawMode.Mesh)
+        {
+            DrawMesh(MeshGenerator.GenerateTerrainMesh(settings, heightMap.values, editorPreviewLOD));
+        }
+        else if (drawMode == DrawMode.FalloffMap)
+        {
+            DrawTexture(TextureGenerator.TextureFromHeightMap(new HeightMap(FalloffGenerator.GenerateFalloffMap(settings.meshSettings.numVertsPerLine), 0, 1)));
+        }
+    }
 
-	public void DrawTexture(Texture2D texture) {
-		textureRender.sharedMaterial.mainTexture = texture;
-		textureRender.transform.localScale = new Vector3 (texture.width, 1, texture.height) /10f;
+    public void DrawTexture(Texture2D texture)
+    {
+        textureRender.sharedMaterial.mainTexture = texture;
+        textureRender.transform.localScale = new Vector3(texture.width, 1, texture.height) / 10f;
 
-		textureRender.gameObject.SetActive (true);
-		meshFilter.gameObject.SetActive (false);
-	}
+        textureRender.gameObject.SetActive(true);
+        meshFilter.gameObject.SetActive(false);
+    }
 
-	public void DrawMesh(MeshData meshData) {
-		meshFilter.sharedMesh = meshData.CreateMesh ();
+    public void DrawMesh(MeshData meshData)
+    {
+        meshFilter.sharedMesh = meshData.CreateMesh();
 
-		textureRender.gameObject.SetActive (false);
-		meshFilter.gameObject.SetActive (true);
-	}
+        textureRender.gameObject.SetActive(false);
+        meshFilter.gameObject.SetActive(true);
+    }
 
-	void OnValuesUpdated() {
-		if (!Application.isPlaying) {
-			DrawMapInEditor ();
-		}
-	}
+    void OnValuesUpdated()
+    {
+        if (!Application.isPlaying)
+        {
+            DrawMapInEditor();
+        }
+    }
 
-	void OnTextureValuesUpdated() {
-		textureData.ApplyToMaterial (terrainMaterial);
-	}
+    void OnTextureValuesUpdated()
+    {
+        settings.textureData.ApplyToMaterial(terrainMaterial, settings);
+    }
 
-	void OnValidate() {
-		if (meshSettings != null) {
-			meshSettings.OnValuesUpdated -= OnValuesUpdated;
-			meshSettings.OnValuesUpdated += OnValuesUpdated;
-		}
-		if (heightMapSettings != null) {
-			heightMapSettings.OnValuesUpdated -= OnValuesUpdated;
-			heightMapSettings.OnValuesUpdated += OnValuesUpdated;
-		}
-		if (textureData != null) {
-			textureData.OnValuesUpdated -= OnTextureValuesUpdated;
-			textureData.OnValuesUpdated += OnTextureValuesUpdated;
-		}
-	}
+    void OnValidate()
+    {
+        if (settings.meshSettings != null)
+        {
+            settings.meshSettings.OnValuesUpdated -= OnValuesUpdated;
+            settings.meshSettings.OnValuesUpdated += OnValuesUpdated;
+        }
+        if (settings.heightMapSettings != null)
+        {
+            settings.heightMapSettings.OnValuesUpdated -= OnValuesUpdated;
+            settings.heightMapSettings.OnValuesUpdated += OnValuesUpdated;
+        }
+        if (settings.textureData != null)
+        {
+            settings.textureData.OnValuesUpdated -= OnTextureValuesUpdated;
+            settings.textureData.OnValuesUpdated += OnTextureValuesUpdated;
+        }
+    }
 }

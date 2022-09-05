@@ -26,22 +26,20 @@ public class TerrainChunk
     float maxViewDst;
     int previousLODIndex = -1;
 
-    HeightMapSettings heightMapSettings;
-    MeshSettings meshSettings;
+    Settings settings;
     Transform viewer;
 
-    public TerrainChunk(Vector2 coord, HeightMapSettings heightMapSettings, MeshSettings meshSettings, LODInfo[] detailLevels, int colliderLODIndex, Transform parent, Transform viewer, Material material)
+    public TerrainChunk(Settings settings, Vector2 coord, LODInfo[] detailLevels, int colliderLODIndex, Transform parent, Transform viewer, Material material)
     {
         this.coord = coord;
         this.detailLevels = detailLevels;
         this.colliderLODIndex = colliderLODIndex;
-        this.heightMapSettings = heightMapSettings;
-        this.meshSettings = meshSettings;
+        this.settings = settings;
         this.viewer = viewer;
 
-        Vector2 position = coord * meshSettings.meshWorldSize;
-        sampleCentre = coord * meshSettings.meshWorldSize / meshSettings.meshScale;
-        bounds = new Bounds(position, Vector2.one * meshSettings.meshWorldSize);
+        Vector2 position = coord * settings.meshSettings.meshWorldSize;
+        sampleCentre = coord * settings.meshSettings.meshWorldSize / settings.meshSettings.meshScale;
+        bounds = new Bounds(position, Vector2.one * settings.meshSettings.meshWorldSize);
 
         // Creates chunk GameObject
         meshObject = new GameObject("Terrain Chunk");
@@ -70,7 +68,7 @@ public class TerrainChunk
 
     public void Load()
     {
-        heightMap = HeightMapGenerator.GenerateHeightMap(meshSettings.numVertsPerLine, meshSettings.numVertsPerLine, heightMapSettings, sampleCentre);
+        heightMap = HeightMapGenerator.GenerateHeightMap(settings, sampleCentre);
         heightMapReceived = true;
         UpdateTerrainChunk();
     }
@@ -118,7 +116,7 @@ public class TerrainChunk
                     }
                     else if (!lodMesh.hasRequestedMesh)
                     {
-                        lodMesh.RequestMesh(heightMap, meshSettings);
+                        lodMesh.RequestMesh(heightMap, settings);
                     }
                 }
             }
@@ -144,7 +142,7 @@ public class TerrainChunk
             {
                 if (!lodMeshes[colliderLODIndex].hasRequestedMesh)
                 {
-                    lodMeshes[colliderLODIndex].RequestMesh(heightMap, meshSettings);
+                    lodMeshes[colliderLODIndex].RequestMesh(heightMap, settings);
                 }
             }
 
@@ -184,10 +182,10 @@ class LODMesh
         this.lod = lod;
     }
 
-    public void RequestMesh(HeightMap heightMap, MeshSettings meshSettings)
+    public void RequestMesh(HeightMap heightMap, Settings settings)
     {
         hasRequestedMesh = true;
-        mesh = MeshGenerator.GenerateTerrainMesh(heightMap.values, meshSettings, lod).CreateMesh();
+        mesh = MeshGenerator.GenerateTerrainMesh(settings, heightMap.values, lod).CreateMesh();
         hasMesh = true;
 
         updateCallback();

@@ -10,20 +10,20 @@ public static class HeightMapGenerator
     /// <param name="settings"></param>
     /// <param name="sampleCentre"></param>
     /// <returns></returns>
-    public static HeightMap GenerateHeightMap(int width, int height, HeightMapSettings settings, Vector2 sampleCentre)
+    public static HeightMap GenerateHeightMap(Settings settings, Vector2 sampleCentre)
     {
-        float[,] values = NoiseGenerator.GenerateNoiseMap(width, height, settings.noiseSettings, sampleCentre);
+        float[,] values = NoiseGenerator.GenerateNoiseMap(settings, sampleCentre);
 
-        AnimationCurve heightCurve_threadsafe = new AnimationCurve(settings.heightCurve.keys);
+        AnimationCurve heightCurve_threadsafe = new AnimationCurve(settings.heightMapSettings.heightCurve.keys);
 
         float minValue = float.MaxValue;
         float maxValue = float.MinValue;
 
-        for (int i = 0; i < width; i++)
+        for (int i = 0; i < settings.meshSettings.numVertsPerLine; i++)
         {
-            for (int j = 0; j < height; j++)
+            for (int j = 0; j < settings.meshSettings.numVertsPerLine; j++)
             {
-                values[i, j] *= heightCurve_threadsafe.Evaluate(values[i, j]) * settings.heightMultiplier;
+                values[i, j] *= heightCurve_threadsafe.Evaluate(values[i, j]) * settings.heightMapSettings.heightMultiplier;
 
                 if (values[i, j] > maxValue)
                 {

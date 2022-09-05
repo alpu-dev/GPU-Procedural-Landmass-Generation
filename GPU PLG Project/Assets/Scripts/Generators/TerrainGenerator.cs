@@ -10,9 +10,7 @@ public class TerrainGenerator : MonoBehaviour
     public int colliderLODIndex;
     public LODInfo[] detailLevels;
 
-    public TextureData textureData;
-    public MeshSettings meshSettings;
-    public HeightMapSettings heightMapSettings;
+    public Settings settings;
 
     public Transform viewer;
     public Material mapMaterial;
@@ -30,12 +28,12 @@ public class TerrainGenerator : MonoBehaviour
 
     void Start()
     {
-        textureData.ApplyToMaterial(mapMaterial);
-        textureData.UpdateMeshHeights(mapMaterial, heightMapSettings.minHeight, heightMapSettings.maxHeight);
+        settings.textureData.ApplyToMaterial(mapMaterial, settings);
+        settings.textureData.UpdateMeshHeights(mapMaterial, settings);
 
         // Maximum view distance
         float maxViewDst = detailLevels[detailLevels.Length - 1].visibleDstThreshold;
-        meshWorldSize = meshSettings.meshWorldSize;
+        meshWorldSize = settings.meshSettings.meshWorldSize;
         // View distance in chunks
         chunksVisibleInViewDst = Mathf.RoundToInt(maxViewDst / meshWorldSize);
 
@@ -92,7 +90,7 @@ public class TerrainGenerator : MonoBehaviour
                     }
                     else
                     {
-                        TerrainChunk newChunk = new TerrainChunk(viewedChunkCoord, heightMapSettings, meshSettings, detailLevels, colliderLODIndex, transform, viewer, mapMaterial);
+                        TerrainChunk newChunk = new TerrainChunk(settings, viewedChunkCoord, detailLevels, colliderLODIndex, transform, viewer, mapMaterial);
                         terrainChunkDictionary.Add(viewedChunkCoord, newChunk);
                         newChunk.onVisibilityChanged += OnTerrainChunkVisibilityChanged;
                         newChunk.Load();
