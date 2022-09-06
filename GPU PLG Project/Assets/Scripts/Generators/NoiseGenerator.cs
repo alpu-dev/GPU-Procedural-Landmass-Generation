@@ -5,9 +5,6 @@ public static class NoiseGenerator
 {
     public enum NormalizeMode { Local, Global };
 
-    /// <summary>
-    /// Generates a 2D matrix of values from Perlin Noise function with given settings
-    /// </summary>
     public static float[,] GenerateNoiseMap(Settings settings, Vector2 sampleCentre)
     {
         Settings.Mode mode = settings.noiseGenerationMode;
