@@ -15,26 +15,28 @@ public static class NoiseGenerator
 
     public static float[,] GenerateNoiseMapCPU(Settings settings, Vector2 sampleCentre)
     {
+        NoiseSettings noiseSettings = settings.heightMapSettings.noiseSettings;
+
         int mapWidth = settings.meshSettings.numVertsPerLine;
         int mapHeight = settings.meshSettings.numVertsPerLine;
 
         float[,] noiseMap = new float[mapWidth, mapHeight];
 
-        System.Random prng = new System.Random(settings.noiseSettings.seed);
-        Vector2[] octaveOffsets = new Vector2[settings.noiseSettings.octaves];
+        System.Random prng = new System.Random(noiseSettings.seed);
+        Vector2[] octaveOffsets = new Vector2[noiseSettings.octaves];
 
         float maxPossibleHeight = 0;
         float amplitude = 1;
         float frequency = 1;
 
-        for (int i = 0; i < settings.noiseSettings.octaves; i++)
+        for (int i = 0; i < noiseSettings.octaves; i++)
         {
-            float offsetX = prng.Next(-100000, 100000) + settings.noiseSettings.offset.x + sampleCentre.x;
-            float offsetY = prng.Next(-100000, 100000) - settings.noiseSettings.offset.y - sampleCentre.y;
+            float offsetX = prng.Next(-100000, 100000) + noiseSettings.offset.x + sampleCentre.x;
+            float offsetY = prng.Next(-100000, 100000) - noiseSettings.offset.y - sampleCentre.y;
             octaveOffsets[i] = new Vector2(offsetX, offsetY);
 
             maxPossibleHeight += amplitude;
-            amplitude *= settings.noiseSettings.persistance;
+            amplitude *= noiseSettings.persistance;
         }
 
         float maxLocalNoiseHeight = float.MinValue;
@@ -53,17 +55,17 @@ public static class NoiseGenerator
                 frequency = 1;
                 float noiseHeight = 0;
 
-                for (int i = 0; i < settings.noiseSettings.octaves; i++)
+                for (int i = 0; i < noiseSettings.octaves; i++)
                 {
-                    float sampleX = (x - halfWidth + octaveOffsets[i].x) / settings.noiseSettings.scale * frequency;
-                    float sampleY = (y - halfHeight + octaveOffsets[i].y) / settings.noiseSettings.scale * frequency;
+                    float sampleX = (x - halfWidth + octaveOffsets[i].x) / noiseSettings.scale * frequency;
+                    float sampleY = (y - halfHeight + octaveOffsets[i].y) / noiseSettings.scale * frequency;
 
                     //Value between -1 and 1
                     float perlinValue = Mathf.PerlinNoise(sampleX, sampleY) * 2 - 1;
                     noiseHeight += perlinValue * amplitude;
 
-                    amplitude *= settings.noiseSettings.persistance;
-                    frequency *= settings.noiseSettings.lacunarity;
+                    amplitude *= noiseSettings.persistance;
+                    frequency *= noiseSettings.lacunarity;
                 }
 
                 if (noiseHeight > maxLocalNoiseHeight)
@@ -77,7 +79,7 @@ public static class NoiseGenerator
                 noiseMap[x, y] = noiseHeight;
 
                 // If normalize mode is global, values are gonna be above 0
-                if (settings.noiseSettings.normalizeMode == NormalizeMode.Global)
+                if (noiseSettings.normalizeMode == NormalizeMode.Global)
                 {
                     float normalizedHeight = (noiseMap[x, y] + 1) / (maxPossibleHeight / 0.9f);
                     noiseMap[x, y] = Mathf.Clamp(normalizedHeight, 0, int.MaxValue);
@@ -85,7 +87,7 @@ public static class NoiseGenerator
             }
         }
 
-        if (settings.noiseSettings.normalizeMode == NormalizeMode.Local)
+        if (noiseSettings.normalizeMode == NormalizeMode.Local)
         {
             for (int y = 0; y < mapHeight; y++)
             {

@@ -14,6 +14,4 @@ public class Settings : ScriptableObject
     public HeightMapSettings heightMapSettings;
     public ComputeShaders computeShaders;
     public TextureData textureData;
-    [Space(10)]
-    public NoiseSettings noiseSettings;
 }
