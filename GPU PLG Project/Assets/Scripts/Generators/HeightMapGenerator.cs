@@ -13,7 +13,7 @@ public static class HeightMapGenerator
 
     public static HeightMap GenerateHeightMapCPU(Settings settings, Vector2 sampleCentre)
     {
-        float[] values = NoiseGenerator.GenerateNoiseMap(settings, sampleCentre);
+        float[] noiseMap = NoiseGenerator.GenerateNoiseMap(settings, sampleCentre);
 
         AnimationCurve heightCurve_threadsafe = new AnimationCurve(settings.heightMapSettings.heightCurve.keys);
 
@@ -25,44 +25,45 @@ public static class HeightMapGenerator
         {
             for (int x = 0; x < numVertsPerLine; x++)
             {
-                values[x + y * numVertsPerLine] *= heightCurve_threadsafe.Evaluate(values[x + y * numVertsPerLine]) * settings.heightMapSettings.heightMultiplier;
+                noiseMap[x + y * numVertsPerLine] *= heightCurve_threadsafe.Evaluate(noiseMap[x + y * numVertsPerLine]) * settings.heightMapSettings.heightMultiplier;
 
-                if (values[x + y * numVertsPerLine] > maxValue)
+                if (noiseMap[x + y * numVertsPerLine] > maxValue)
                 {
-                    maxValue = values[x + y * numVertsPerLine];
+                    maxValue = noiseMap[x + y * numVertsPerLine];
                 }
-                if (values[x + y * numVertsPerLine] < minValue)
+                if (noiseMap[x + y * numVertsPerLine] < minValue)
                 {
-                    minValue = values[x + y * numVertsPerLine];
+                    minValue = noiseMap[x + y * numVertsPerLine];
                 }
             }
         }
 
-        return new HeightMap(values, minValue, maxValue);
+        return new HeightMap(noiseMap, minValue, maxValue);
     }
 
     public static HeightMap GenerateHeightMapGPU(Settings settings, Vector2 sampleCentre)
     {
-        float[] values = NoiseGenerator.GenerateNoiseMapGPU(settings, sampleCentre);
+        float[] noiseMap = NoiseGenerator.GenerateNoiseMap(settings, sampleCentre);
 
         int mapWidth = settings.meshSettings.numVertsPerLine;
         int mapHeight = settings.meshSettings.numVertsPerLine;
 
         ComputeShader heightmapCS = settings.computeShaders.heightmap;
 
-        // Set variables
-        heightmapCS.SetFloat("heightmapMultiplier", settings.heightMapSettings.heightMultiplier);
-
         // Kernel to execute
         int kernel = heightmapCS.FindKernel("Heightmap");
+
+        // Set variables
+        heightmapCS.SetFloat("heightmapMultiplier", settings.heightMapSettings.heightMultiplier);
 
         // Create buffers
         ComputeBuffer heightmapBuffer = new ComputeBuffer(mapWidth * mapHeight, sizeof(float));
         ComputeBuffer animationKeyBuffer = new ComputeBuffer(settings.heightMapSettings.heightCurve.keys.Length, CurveKey.GetByteSize());
 
         // Set buffers
-        heightmapBuffer.SetData(values);
+        heightmapBuffer.SetData(noiseMap);
         animationKeyBuffer.SetData(settings.heightMapSettings.heightCurve.keys.ToCurveKey());
+
         heightmapCS.SetBuffer(kernel, "heightmapResult", heightmapBuffer);
         heightmapCS.SetBuffer(kernel, "curveKeysBuffer", animationKeyBuffer);
 
@@ -79,13 +80,13 @@ public static class HeightMapGenerator
         heightmapCS.Dispatch(kernel, threadGroups[0], threadGroups[1], 1);
 
         // Get result
-        heightmapBuffer.GetData(values);
+        heightmapBuffer.GetData(noiseMap);
 
         // Free memory
         heightmapBuffer.Dispose();
         animationKeyBuffer.Dispose();
 
-        return new HeightMap(values);
+        return new HeightMap(noiseMap);
     }
 
     /// <summary>
