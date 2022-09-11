@@ -2,15 +2,15 @@
 
 public static class MeshGenerator
 {
-    public static MeshData GenerateTerrainMesh(Settings settings, float[,] heightMap, int levelOfDetail)
+    public static MeshData GenerateTerrainMesh(Settings settings, float[] heightMap, int levelOfDetail)
     {
-        Settings.Mode mode = settings.noiseGenerationMode;
+        Settings.Mode mode = settings.meshGenerationMode;
         if (mode == Settings.Mode.CPU) return GenerateTerrainMeshCPU(settings, heightMap, levelOfDetail);
         if (mode == Settings.Mode.GPU) return GenerateTerrainMeshGPU(settings, heightMap, levelOfDetail);
         else return new MeshData(0, 0, false);
     }
 
-    public static MeshData GenerateTerrainMeshCPU(Settings settings, float[,] heightMap, int levelOfDetail)
+    public static MeshData GenerateTerrainMeshCPU(Settings settings, float[] heightMap, int levelOfDetail)
     {
         int skipIncrement = (levelOfDetail == 0) ? 1 : levelOfDetail * 2;
         int numVertsPerLine = settings.meshSettings.numVertsPerLine;
@@ -19,7 +19,7 @@ public static class MeshGenerator
 
         MeshData meshData = new MeshData(numVertsPerLine, skipIncrement, settings.meshSettings.useFlatShading);
 
-        int[,] vertexIndicesMap = new int[numVertsPerLine, numVertsPerLine];
+        int[] vertexIndicesMap = new int[numVertsPerLine * numVertsPerLine];
         int meshVertexIndex = 0;
         int outOfMeshVertexIndex = -1;
 
@@ -32,12 +32,12 @@ public static class MeshGenerator
 
                 if (isOutOfMeshVertex)
                 {
-                    vertexIndicesMap[x, y] = outOfMeshVertexIndex;
+                    vertexIndicesMap[x + y * numVertsPerLine] = outOfMeshVertexIndex;
                     outOfMeshVertexIndex--;
                 }
                 else if (!isSkippedVertex)
                 {
-                    vertexIndicesMap[x, y] = meshVertexIndex;
+                    vertexIndicesMap[x + y * numVertsPerLine] = meshVertexIndex;
                     meshVertexIndex++;
                 }
             }
@@ -56,10 +56,10 @@ public static class MeshGenerator
                     bool isMainVertex = (x - 2) % skipIncrement == 0 && (y - 2) % skipIncrement == 0 && !isOutOfMeshVertex && !isMeshEdgeVertex;
                     bool isEdgeConnectionVertex = (y == 2 || y == numVertsPerLine - 3 || x == 2 || x == numVertsPerLine - 3) && !isOutOfMeshVertex && !isMeshEdgeVertex && !isMainVertex;
 
-                    int vertexIndex = vertexIndicesMap[x, y];
+                    int vertexIndex = vertexIndicesMap[x + y * numVertsPerLine];
                     Vector2 percent = new Vector2(x - 1, y - 1) / (numVertsPerLine - 3);
                     Vector2 vertexPosition2D = topLeft + new Vector2(percent.x, -percent.y) * settings.meshSettings.meshWorldSize;
-                    float height = heightMap[x, y];
+                    float height = heightMap[x + y * numVertsPerLine];
 
                     if (isEdgeConnectionVertex)
                     {
@@ -71,12 +71,12 @@ public static class MeshGenerator
                         Coord coordA = new Coord(isVertical ? x : x - dstToMainVertexA, isVertical ? y - dstToMainVertexA : y);
                         Coord coordB = new Coord(isVertical ? x : x + dstToMainVertexB, isVertical ? y + dstToMainVertexB : y);
 
-                        float heightMainVertexA = heightMap[coordA.x, coordA.y];
-                        float heightMainVertexB = heightMap[coordB.x, coordB.y];
+                        float heightMainVertexA = heightMap[coordA.x + coordA.y * numVertsPerLine];
+                        float heightMainVertexB = heightMap[coordA.x + coordA.y * numVertsPerLine];
 
                         height = heightMainVertexA * (1 - dstPercentFromAToB) + heightMainVertexB * dstPercentFromAToB;
 
-                        EdgeConnectionVertexData edgeConnectionVertexData = new EdgeConnectionVertexData(vertexIndex, vertexIndicesMap[coordA.x, coordA.y], vertexIndicesMap[coordB.x, coordB.y], dstPercentFromAToB);
+                        EdgeConnectionVertexData edgeConnectionVertexData = new EdgeConnectionVertexData(vertexIndex, vertexIndicesMap[coordA.x + coordA.y * numVertsPerLine], vertexIndicesMap[coordA.x + coordA.y * numVertsPerLine], dstPercentFromAToB);
                         meshData.DeclareEdgeConnectionVertex(edgeConnectionVertexData);
                     }
 
@@ -88,10 +88,10 @@ public static class MeshGenerator
                     {
                         int currentIncrement = (isMainVertex && x != numVertsPerLine - 3 && y != numVertsPerLine - 3) ? skipIncrement : 1;
 
-                        int a = vertexIndicesMap[x, y];
-                        int b = vertexIndicesMap[x + currentIncrement, y];
-                        int c = vertexIndicesMap[x, y + currentIncrement];
-                        int d = vertexIndicesMap[x + currentIncrement, y + currentIncrement];
+                        int a = vertexIndicesMap[x + y * numVertsPerLine];
+                        int b = vertexIndicesMap[(x + currentIncrement) + y * numVertsPerLine];
+                        int c = vertexIndicesMap[x + (y + currentIncrement) * numVertsPerLine];
+                        int d = vertexIndicesMap[(x + currentIncrement) + (y + currentIncrement) * numVertsPerLine];
                         meshData.AddTriangle(a, d, c);
                         meshData.AddTriangle(d, a, b);
                     }
@@ -104,7 +104,7 @@ public static class MeshGenerator
         return meshData;
     }
 
-    public static MeshData GenerateTerrainMeshGPU(Settings settings, float[,] heightMap, int levelOfDetail)
+    public static MeshData GenerateTerrainMeshGPU(Settings settings, float[] heightMap, int levelOfDetail)
     {
         int numVertsPerLine = settings.meshSettings.numVertsPerLine;
         int skipIncrement = (levelOfDetail == 0) ? 1 : levelOfDetail * 2;
