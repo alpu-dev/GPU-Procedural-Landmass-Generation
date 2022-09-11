@@ -5,22 +5,22 @@ public static class NoiseGenerator
 {
     public enum NormalizeMode { Local, Global };
 
-    public static float[,] GenerateNoiseMap(Settings settings, Vector2 sampleCentre)
+    public static float[] GenerateNoiseMap(Settings settings, Vector2 sampleCentre)
     {
         Settings.Mode mode = settings.noiseGenerationMode;
         if (mode == Settings.Mode.CPU) return GenerateNoiseMapCPU(settings, sampleCentre);
         if (mode == Settings.Mode.GPU) return GenerateNoiseMapGPU(settings, sampleCentre);
-        else return new float[1, 1];
+        else return new float[0];
     }
 
-    public static float[,] GenerateNoiseMapCPU(Settings settings, Vector2 sampleCentre)
+    public static float[] GenerateNoiseMapCPU(Settings settings, Vector2 sampleCentre)
     {
         NoiseSettings noiseSettings = settings.heightMapSettings.noiseSettings;
 
         int mapWidth = settings.meshSettings.numVertsPerLine;
         int mapHeight = settings.meshSettings.numVertsPerLine;
 
-        float[,] noiseMap = new float[mapWidth, mapHeight];
+        float[] noiseMap = new float[mapWidth * mapHeight];
 
         System.Random prng = new System.Random(noiseSettings.seed);
         Vector2[] octaveOffsets = new Vector2[noiseSettings.octaves];
@@ -76,13 +76,13 @@ public static class NoiseGenerator
                 {
                     minLocalNoiseHeight = noiseHeight;
                 }
-                noiseMap[x, y] = noiseHeight;
+                noiseMap[x + y * mapWidth] = noiseHeight;
 
                 // If normalize mode is global, values are gonna be above 0
                 if (noiseSettings.normalizeMode == NormalizeMode.Global)
                 {
-                    float normalizedHeight = (noiseMap[x, y] + 1) / (maxPossibleHeight / 0.9f);
-                    noiseMap[x, y] = Mathf.Clamp(normalizedHeight, 0, int.MaxValue);
+                    float normalizedHeight = (noiseMap[x + y * mapWidth] + 1) / (maxPossibleHeight / 0.9f);
+                    noiseMap[x + y * mapWidth] = Mathf.Clamp(normalizedHeight, 0, int.MaxValue);
                 }
             }
         }
@@ -93,7 +93,7 @@ public static class NoiseGenerator
             {
                 for (int x = 0; x < mapWidth; x++)
                 {
-                    noiseMap[x, y] = Mathf.InverseLerp(minLocalNoiseHeight, maxLocalNoiseHeight, noiseMap[x, y]);
+                    noiseMap[x + y * mapWidth] = Mathf.InverseLerp(minLocalNoiseHeight, maxLocalNoiseHeight, noiseMap[x + y * mapWidth]);
                 }
             }
         }
@@ -105,7 +105,7 @@ public static class NoiseGenerator
     /// Generates via GPU a 2D matrix of values from Perlin Noise function with given settings.
     /// </summary>
     /// <returns></returns>
-    public static float[,] GenerateNoiseMapGPU(Settings settings, Vector2 sampleCentre)
+    public static float[] GenerateNoiseMapGPU(Settings settings, Vector2 sampleCentre)
     {
         int numVertsPerLine = settings.meshSettings.numVertsPerLine;
         Vector2Int mapDim = new Vector2Int(numVertsPerLine, numVertsPerLine);
@@ -168,7 +168,7 @@ public static class NoiseGenerator
         noiseCS.Dispatch(kernel, threadGroups[0], threadGroups[1], 1);
 
         // Get result
-        float[,] noiseMap = new float[mapDim.x, mapDim.y];
+        float[] noiseMap = new float[mapDim.x * mapDim.y];
         noiseBuffer.GetData(noiseMap);
 
         // Free memory

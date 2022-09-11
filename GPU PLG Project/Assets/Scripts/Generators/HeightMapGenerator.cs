@@ -5,34 +5,35 @@ public static class HeightMapGenerator
 {
     public static HeightMap GenerateHeightMap(Settings settings, Vector2 sampleCentre)
     {
-        Settings.Mode mode = settings.noiseGenerationMode;
+        Settings.Mode mode = settings.heightMapGenerationMode;
         if (mode == Settings.Mode.CPU) return GenerateHeightMapCPU(settings, sampleCentre);
         if (mode == Settings.Mode.GPU) return GenerateHeightMapGPU(settings, sampleCentre);
-        else return new HeightMap(new float[1, 1], 0, 0);
+        else return new HeightMap(new float[0], 0, 0);
     }
 
     public static HeightMap GenerateHeightMapCPU(Settings settings, Vector2 sampleCentre)
     {
-        float[,] values = NoiseGenerator.GenerateNoiseMap(settings, sampleCentre);
+        float[] values = NoiseGenerator.GenerateNoiseMap(settings, sampleCentre);
 
         AnimationCurve heightCurve_threadsafe = new AnimationCurve(settings.heightMapSettings.heightCurve.keys);
 
+        int numVertsPerLine = settings.meshSettings.numVertsPerLine;
         float minValue = float.MaxValue;
         float maxValue = float.MinValue;
 
-        for (int i = 0; i < settings.meshSettings.numVertsPerLine; i++)
+        for (int y = 0; y < numVertsPerLine; y++)
         {
-            for (int j = 0; j < settings.meshSettings.numVertsPerLine; j++)
+            for (int x = 0; x < numVertsPerLine; x++)
             {
-                values[i, j] *= heightCurve_threadsafe.Evaluate(values[i, j]) * settings.heightMapSettings.heightMultiplier;
+                values[x + y * numVertsPerLine] *= heightCurve_threadsafe.Evaluate(values[x + y * numVertsPerLine]) * settings.heightMapSettings.heightMultiplier;
 
-                if (values[i, j] > maxValue)
+                if (values[x + y * numVertsPerLine] > maxValue)
                 {
-                    maxValue = values[i, j];
+                    maxValue = values[x + y * numVertsPerLine];
                 }
-                if (values[i, j] < minValue)
+                if (values[x + y * numVertsPerLine] < minValue)
                 {
-                    minValue = values[i, j];
+                    minValue = values[x + y * numVertsPerLine];
                 }
             }
         }
@@ -42,7 +43,7 @@ public static class HeightMapGenerator
 
     public static HeightMap GenerateHeightMapGPU(Settings settings, Vector2 sampleCentre)
     {
-        float[,] values = NoiseGenerator.GenerateNoiseMapGPU(settings, sampleCentre);
+        float[] values = NoiseGenerator.GenerateNoiseMapGPU(settings, sampleCentre);
 
         int mapWidth = settings.meshSettings.numVertsPerLine;
         int mapHeight = settings.meshSettings.numVertsPerLine;
@@ -72,10 +73,6 @@ public static class HeightMapGenerator
         int[] threadGroups = {Mathf.CeilToInt(mapWidth / kernelThreadGroupSizes[0]) + 1,
                               Mathf.CeilToInt(mapHeight / kernelThreadGroupSizes[1]) + 1};
 
-        // Debug.Log("---------- Heightmap ----------");
-        // Debug.Log($"Dimension del mapa: x = {mapDim[0]}, y = {mapDim[1]}, z = {mapDim[2]}");
-        // Debug.Log($"Número de grupos: x = {threadGroups[0]}, y = {threadGroups[1]}, z = {threadGroups[2]}");
-        // Debug.Log($"Total threads: {threadGroups[0] * threadGroups[1] * 8 * 8}");
         heightmapCS.SetInts("groupDim", threadGroups);
 
         // Call kernel
@@ -87,14 +84,6 @@ public static class HeightMapGenerator
         // Free memory
         heightmapBuffer.Dispose();
         animationKeyBuffer.Dispose();
-
-        // for (int y = 0; y < mapHeight; y++)
-        // {
-        //     for (int x = 0; x < mapWidth; x++)
-        //     {
-        //         Debug.Log($"Pos: {x + mapWidth * y} Value: {values[x, y]}");
-        //     }
-        // }
 
         return new HeightMap(values);
     }
@@ -124,11 +113,11 @@ public static class HeightMapGenerator
 
 public struct HeightMap
 {
-    public readonly float[,] values;
+    public readonly float[] values;
     public readonly float minValue;
     public readonly float maxValue;
 
-    public HeightMap(float[,] values, float minValue = 0, float maxValue = 0)
+    public HeightMap(float[] values, float minValue = 0, float maxValue = 0)
     {
         this.values = values;
         this.minValue = minValue;
