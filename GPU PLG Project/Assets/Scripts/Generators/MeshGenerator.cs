@@ -1,16 +1,17 @@
-﻿using UnityEngine;
+using System.Runtime.InteropServices;
+using UnityEngine;
 
 public static class MeshGenerator
 {
-    public static MeshData GenerateTerrainMesh(Settings settings, float[] heightMap, int levelOfDetail)
+    public static Mesh GenerateTerrainMesh(Settings settings, float[] heightMap, int levelOfDetail)
     {
         Settings.Mode mode = settings.meshGenerationMode;
         if (mode == Settings.Mode.CPU) return GenerateTerrainMeshCPU(settings, heightMap, levelOfDetail);
         if (mode == Settings.Mode.GPU) return GenerateTerrainMeshGPU(settings, heightMap, levelOfDetail);
-        else return new MeshData(0, 0, false);
+        else return new Mesh();
     }
 
-    public static MeshData GenerateTerrainMeshCPU(Settings settings, float[] heightMap, int levelOfDetail)
+    public static Mesh GenerateTerrainMeshCPU(Settings settings, float[] heightMap, int levelOfDetail)
     {
         int skipIncrement = (levelOfDetail == 0) ? 1 : levelOfDetail * 2;
         int numVertsPerLine = settings.meshSettings.numVertsPerLine;
@@ -72,7 +73,25 @@ public static class MeshGenerator
                         meshData.DeclareEdgeConnectionVertex(edgeConnectionVertexData);
                     }
 
-                    meshData.AddVertex(new Vector3(vertexPosition2D.x, height, vertexPosition2D.y), percent, vertexIndex);
+                    Vector3 vertexPos = new Vector3(vertexPosition2D.x, height, vertexPosition2D.y);
+                    if (isOutOfMeshVertex)
+                    {
+                        Guizmos.AddVertexGizmo(vertexPos, Color.cyan);
+                    }
+                    else if (isMeshEdgeVertex)
+                    {
+                        Guizmos.AddVertexGizmo(vertexPos, Color.blue);
+                    }
+                    else if (isMainVertex)
+                    {
+                        Guizmos.AddVertexGizmo(vertexPos, Color.green);
+                    }
+                    else if (isEdgeConnectionVertex)
+                    {
+                        Guizmos.AddVertexGizmo(vertexPos, Color.red);
+                    }
+
+                    meshData.AddVertex(vertexPos, percent, vertexIndex);
 
                     bool createTriangle = x < numVertsPerLine - 1 && y < numVertsPerLine - 1 && (!isEdgeConnectionVertex || (x != 2 && y != 2));
 
@@ -93,71 +112,42 @@ public static class MeshGenerator
 
         meshData.ProcessMesh();
 
-        return meshData;
+        return meshData.CreateMesh();
     }
 
-    public static MeshData GenerateTerrainMeshGPU(Settings settings, float[] heightMap, int levelOfDetail)
+    public static Mesh GenerateTerrainMeshGPU(Settings settings, float[] heightmap, int levelOfDetail)
     {
-        int numVertsPerLine = settings.meshSettings.numVertsPerLine;
-        int meshVertexIndex = 0;
-        int outOfMeshVertexIndex = -1;
         int skipIncrement = (levelOfDetail == 0) ? 1 : levelOfDetail * 2;
-        MeshData meshData = new MeshData(numVertsPerLine, skipIncrement, false);
-
-        int[] vertexIndicesMap = new int[numVertsPerLine * numVertsPerLine];
-
-        for (int y = 0; y < numVertsPerLine; y++)
-        {
-            for (int x = 0; x < numVertsPerLine; x++)
-            {
-                bool isOutOfMeshVertex = y == 0 || y == numVertsPerLine - 1 || x == 0 || x == numVertsPerLine - 1;
-                bool isSkippedVertex = x > 2 && x < numVertsPerLine - 3 && y > 2 && y < numVertsPerLine - 3 && ((x - 2) % skipIncrement != 0 || (y - 2) % skipIncrement != 0);
-
-                if (isOutOfMeshVertex) vertexIndicesMap[x + y * numVertsPerLine] = outOfMeshVertexIndex--;
-                else if (!isSkippedVertex) vertexIndicesMap[x + y * numVertsPerLine] = meshVertexIndex++;
-            }
-        }
+        int numVertsPerLine = settings.meshSettings.numVertsPerLine;
+        int numVerts = (int)Mathf.Pow(numVertsPerLine, 2);
 
         ComputeShader meshCS = settings.computeShaders.mesh;
 
-        // Kernel to execute
+        // Kernel to execute.
         int kernel = meshCS.FindKernel("Mesh");
 
-        // Set variables
+        // Set variables.
         meshCS.SetInt("skipIncrement", skipIncrement);
         meshCS.SetInt("numVertsPerLine", numVertsPerLine);
 
-        // Create buffers
-        ComputeBuffer heightmapBuffer = new ComputeBuffer(heightMap.Length, sizeof(float));
-        ComputeBuffer vertexIndicesMapBuffer = new ComputeBuffer(vertexIndicesMap.Length, sizeof(int));
+        // Create buffers.
+        ComputeBuffer heightmapBuffer = new ComputeBuffer(numVerts, sizeof(float));
+        //   Vector2 per thread.
+        ComputeBuffer uvs = new ComputeBuffer(numVerts, Marshal.SizeOf(typeof(Vector2)));
+        //   Vector3 per thread
+        ComputeBuffer normals = new ComputeBuffer(numVerts, Marshal.SizeOf(typeof(Vector3))); // Puede que esto sea igual al número de triángulos
+        ComputeBuffer vertices = new ComputeBuffer(numVerts, Marshal.SizeOf(typeof(Vector3)));
+        //   Two triangles per vertex = six vertices per thread.
+        ComputeBuffer triangles = new ComputeBuffer((int)Mathf.Pow(numVertsPerLine - 1, 2) * 6, sizeof(int));
 
-        ComputeBuffer trianglesBuffer = new ComputeBuffer(meshData.triangles.Length, sizeof(int));
-        ComputeBuffer verticesBuffer = new ComputeBuffer(meshData.vertices.Length, sizeof(int) * 3);
-        ComputeBuffer uvsBuffer = new ComputeBuffer(meshData.uvs.Length, sizeof(int) * 2);
-        ComputeBuffer bakedNormalsBuffer = new ComputeBuffer(meshData.bakedNormals.Length, sizeof(int) * 3);
-        ComputeBuffer outOfMeshVerticesBuffer = new ComputeBuffer(meshData.outOfMeshVertices.Length, sizeof(float) * 3);
-        ComputeBuffer outOfMeshTrianglesBuffer = new ComputeBuffer(meshData.outOfMeshTriangles.Length, sizeof(int));
+        // Set buffers.
+        heightmapBuffer.SetData(heightmap);
 
-        // Set buffers
-        heightmapBuffer.SetData(heightMap);
-        vertexIndicesMapBuffer.SetData(vertexIndicesMap);
-
-        trianglesBuffer.SetData(meshData.triangles);
-        verticesBuffer.SetData(meshData.vertices);
-        uvsBuffer.SetData(meshData.uvs);
-        bakedNormalsBuffer.SetData(meshData.bakedNormals);
-        outOfMeshVerticesBuffer.SetData(meshData.outOfMeshVertices);
-        outOfMeshTrianglesBuffer.SetData(meshData.outOfMeshTriangles);
-
-        meshCS.SetBuffer(kernel, "heightMap", heightmapBuffer);
-        meshCS.SetBuffer(kernel, "vertexIndicesMap", vertexIndicesMapBuffer);
-
-        meshCS.SetBuffer(kernel, "triangles", trianglesBuffer);
-        meshCS.SetBuffer(kernel, "vertices", verticesBuffer);
-        meshCS.SetBuffer(kernel, "uvs", uvsBuffer);
-        meshCS.SetBuffer(kernel, "bakedNormals", bakedNormalsBuffer);
-        meshCS.SetBuffer(kernel, "outOfMeshVertices", outOfMeshVerticesBuffer);
-        meshCS.SetBuffer(kernel, "outOfMeshTriangles", outOfMeshTrianglesBuffer);
+        meshCS.SetBuffer(kernel, "uvs", uvs);
+        meshCS.SetBuffer(kernel, "normals", normals);
+        meshCS.SetBuffer(kernel, "vertices", vertices);
+        meshCS.SetBuffer(kernel, "triangles", triangles);
+        meshCS.SetBuffer(kernel, "heightmap", heightmapBuffer);
 
         // Kernel config 
         uint[] kernelThreadGroupSizes = new uint[3];
@@ -172,30 +162,37 @@ public static class MeshGenerator
         meshCS.Dispatch(kernel, threadGroups[0], threadGroups[1], 1);
 
         // Get result
-        vertexIndicesMapBuffer.GetData(vertexIndicesMap);
+        Mesh mesh = new Mesh();
 
-        trianglesBuffer.GetData(meshData.triangles);
-        verticesBuffer.GetData(meshData.vertices);
-        uvsBuffer.GetData(meshData.uvs);
-        bakedNormalsBuffer.GetData(meshData.bakedNormals);
-        outOfMeshVerticesBuffer.GetData(meshData.outOfMeshVertices);
-        outOfMeshTrianglesBuffer.GetData(meshData.outOfMeshTriangles);
+        Vector2[] uvAux = new Vector2[numVerts];
+        Vector3[] normalsAux = new Vector3[numVerts];
+        Vector3[] verticesAux = new Vector3[numVerts];
+        int[] trianglesAux = new int[(int)Mathf.Pow(numVertsPerLine - 1, 2) * 6];
+
+        uvs.GetData(uvAux);
+        normals.GetData(normalsAux);
+        vertices.GetData(verticesAux);
+        triangles.GetData(trianglesAux);
+
+        // mesh.triangles = trianglesAux;
+
+        // Debug.Log(mesh.triangles[0]);
+        // Debug.Log(mesh.vertices[1]);
+        // Debug.Log(mesh.vertices[2]);
+        // Debug.Log(mesh.vertices[3]);
+        // Debug.Log(mesh.vertices[4]);
 
         // Free memory
+        uvs.Dispose();
+        normals.Dispose();
+        vertices.Dispose();
+        triangles.Dispose();
         heightmapBuffer.Dispose();
-        vertexIndicesMapBuffer.Dispose();
-        trianglesBuffer.Dispose();
-        verticesBuffer.Dispose();
-        uvsBuffer.Dispose();
-        bakedNormalsBuffer.Dispose();
-        outOfMeshVerticesBuffer.Dispose();
-        outOfMeshTrianglesBuffer.Dispose();
 
-        meshData.ProcessMesh();
-        return meshData;
+        return mesh;
     }
 
-    public struct Coord
+    private struct Coord
     {
         public readonly int x;
         public readonly int y;
@@ -338,11 +335,6 @@ public class MeshData
             {
                 vertexNormals[vertexIndexC] += triangleNormal;
             }
-        }
-
-        for (int i = 0; i < vertexNormals.Length; i++)
-        {
-            vertexNormals[i].Normalize();
         }
 
         bakedNormals = vertexNormals;

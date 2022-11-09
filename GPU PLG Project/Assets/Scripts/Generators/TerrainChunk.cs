@@ -185,7 +185,7 @@ class LODMesh
     public void RequestMesh(HeightMap heightMap, Settings settings)
     {
         hasRequestedMesh = true;
-        mesh = MeshGenerator.GenerateTerrainMesh(settings, heightMap.values, lod).CreateMesh();
+        mesh = MeshGenerator.GenerateTerrainMesh(settings, heightMap.values, lod);
         hasMesh = true;
 
         updateCallback();
