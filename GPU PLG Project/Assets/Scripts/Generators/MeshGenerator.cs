@@ -128,7 +128,8 @@ public static class MeshGenerator
 
         // Set variables.
         meshCS.SetInt("skipIncrement", skipIncrement);
-        meshCS.SetInt("numVertsPerLine", numVertsPerLine);
+        meshCS.SetInt("numVertsPerLine_ui", numVertsPerLine);
+        meshCS.SetFloat("numVertsPerLine_f", numVertsPerLine);
 
         // Create buffers.
         ComputeBuffer heightmapBuffer = new ComputeBuffer(numVerts, sizeof(float));
@@ -175,12 +176,6 @@ public static class MeshGenerator
         triangles.GetData(trianglesAux);
 
         // mesh.triangles = trianglesAux;
-
-        // Debug.Log(mesh.triangles[0]);
-        // Debug.Log(mesh.vertices[1]);
-        // Debug.Log(mesh.vertices[2]);
-        // Debug.Log(mesh.vertices[3]);
-        // Debug.Log(mesh.vertices[4]);
 
         // Free memory
         uvs.Dispose();

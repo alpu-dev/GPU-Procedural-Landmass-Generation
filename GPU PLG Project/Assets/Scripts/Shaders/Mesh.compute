@@ -12,7 +12,8 @@ struct Vector3{
 };
 
 int skipIncrement;
-uint numVertsPerLine;
+uint numVertsPerLine_ui;
+float numVertsPerLine_f;
 
 StructuredBuffer<float> heightmap;
 
@@ -26,27 +27,28 @@ void ComputeNormals(uint threadId);
 
 [numthreads(8,8,1)]
 void Mesh (uint3 threadCoord : SV_DispatchThreadID) {
-    uint threadId = threadCoord.x + threadCoord.y * numVertsPerLine;
+    uint threadId = threadCoord.x + threadCoord.y * numVertsPerLine_ui;
     
-    if (threadCoord.x < numVertsPerLine || threadCoord.y < numVertsPerLine) {
+    if (threadCoord.x < numVertsPerLine_ui || threadCoord.y < numVertsPerLine_ui) {
         // Puede que la X y Z de los vértices no sean los índices de los hilos
         vertices[threadId].x = threadCoord.x;
         vertices[threadId].y = heightmap[threadId];
         vertices[threadId].z = threadCoord.y;
 
-        uvs[threadId].x = threadCoord.x / numVertsPerLine;
-        uvs[threadId].y = threadCoord.y / numVertsPerLine;
+        // Intentar conseguir más de un dígito después de la coma
+        uvs[threadId].x = threadCoord.x / numVertsPerLine_f;
+        uvs[threadId].y = threadCoord.y / numVertsPerLine_f;
     }
     
-    if (threadCoord.x < numVertsPerLine - 1 || threadCoord.y < numVertsPerLine - 1) {
+    if (threadCoord.x < numVertsPerLine_ui - 1 || threadCoord.y < numVertsPerLine_ui - 1) {
         // Each thread creates two triangles going clockwise through four vertices
         // First triangle 
         triangles[threadId * 6] = threadId;
         triangles[threadId * 6 + 1] = threadId + 1;
-        triangles[threadId * 6 + 2] = threadId + 1 + (threadCoord.y + 1) * numVertsPerLine;
+        triangles[threadId * 6 + 2] = threadId + 1 + (threadCoord.y + 1) * numVertsPerLine_ui;
         // Second triangle
-        triangles[threadId * 6 + 3] = threadId + 1 + (threadCoord.y + 1) * numVertsPerLine;
-        triangles[threadId * 6 + 4] = threadId + (threadCoord.y + 1) * numVertsPerLine;
+        triangles[threadId * 6 + 3] = threadId + 1 + (threadCoord.y + 1) * numVertsPerLine_ui;
+        triangles[threadId * 6 + 4] = threadId + (threadCoord.y + 1) * numVertsPerLine_ui;
         triangles[threadId * 6 + 5] = threadId;
 
         ComputeNormals(threadId);
@@ -54,19 +56,21 @@ void Mesh (uint3 threadCoord : SV_DispatchThreadID) {
 }
 
 void ComputeNormals(uint threadId) {
-    float3 A = triangles[threadId];
-    float3 B = triangles[threadId + 1];
-    float3 C = triangles[threadId + 2];
-    float3 AB = {B.x - A.x, B.y - A.y, B.z - A.z};
-    float3 BC = {C.x - B.x, C.y - B.y, C.z - B.z};
-    float3 normalVec = {
-        (AB.y * BC.z - AB.z * BC.y),
-        (AB.x * BC.z - AB.z * BC.x),
-        (AB.x * BC.y - AB.y * BC.x)
+    Vector3 A = vertices[threadId];
+    Vector3 B = vertices[threadId + 1];
+    Vector3 C = vertices[threadId + 2];
+    Vector3 AB = {B.x - A.x, B.y - A.y, B.z - A.z};
+    Vector3 AC = {C.x - A.x, C.y - A.y, C.z - A.z};
+    Vector3 normalVec = {
+        ((AB.y * AC.z) - (AB.z * AC.y)),
+        ((AB.x * AC.z) - (AB.z * AC.x)),
+        ((AB.x * AC.y) - (AB.y * AC.x))
     };
+
     int normax = max(normalVec.x, max(normalVec.y, normalVec.z));
     
-    normals[threadId].x = normalVec.x / normax;
-    normals[threadId].y = normalVec.y / normax;
-    normals[threadId].z = normalVec.z / normax;
+    normals[threadId] = normalVec;
+    // normals[threadId].x = normalVec.x / normax;
+    // normals[threadId].y = normalVec.y / normax;
+    // normals[threadId].z = normalVec.z / normax;
 }

@@ -21,6 +21,9 @@ public class MapPreview : MonoBehaviour
 
     public void DrawMapInEditor()
     {
+        Guizmos.positions.Clear();
+        Guizmos.colors.Clear();
+
         settings.textureData.ApplyToMaterial(terrainMaterial, settings);
         settings.textureData.UpdateMeshHeights(terrainMaterial, settings);
         HeightMap heightMap = HeightMapGenerator.GenerateHeightMap(settings, Vector2.zero);
@@ -48,9 +51,9 @@ public class MapPreview : MonoBehaviour
         meshFilter.gameObject.SetActive(false);
     }
 
-    public void DrawMesh(MeshData meshData)
+    public void DrawMesh(Mesh mesh)
     {
-        meshFilter.sharedMesh = meshData.CreateMesh();
+        meshFilter.sharedMesh = mesh;
 
         textureRender.gameObject.SetActive(false);
         meshFilter.gameObject.SetActive(true);
