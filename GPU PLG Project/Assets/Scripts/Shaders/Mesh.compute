@@ -45,10 +45,10 @@ void Mesh (uint3 threadCoord : SV_DispatchThreadID) {
         // First triangle 
         triangles[threadId * 6] = threadId;
         triangles[threadId * 6 + 1] = threadId + 1;
-        triangles[threadId * 6 + 2] = threadId + 1 + (threadCoord.y + 1) * numVertsPerLine_ui;
+        triangles[threadId * 6 + 2] = threadId + 1 + numVertsPerLine_ui;
         // Second triangle
-        triangles[threadId * 6 + 3] = threadId + 1 + (threadCoord.y + 1) * numVertsPerLine_ui;
-        triangles[threadId * 6 + 4] = threadId + (threadCoord.y + 1) * numVertsPerLine_ui;
+        triangles[threadId * 6 + 3] = threadId + 1 + numVertsPerLine_ui;
+        triangles[threadId * 6 + 4] = threadId + numVertsPerLine_ui;
         triangles[threadId * 6 + 5] = threadId;
 
         ComputeNormals(threadId);
@@ -63,7 +63,7 @@ void ComputeNormals(uint threadId) {
     Vector3 AC = {C.x - A.x, C.y - A.y, C.z - A.z};
     Vector3 normalVec = {
         ((AB.y * AC.z) - (AB.z * AC.y)),
-        ((AB.x * AC.z) - (AB.z * AC.x)),
+        ((AB.z * AC.x) - (AB.x * AC.z)),
         ((AB.x * AC.y) - (AB.y * AC.x))
     };
 

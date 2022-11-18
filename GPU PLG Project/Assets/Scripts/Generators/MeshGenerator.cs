@@ -175,7 +175,10 @@ public static class MeshGenerator
         vertices.GetData(verticesAux);
         triangles.GetData(trianglesAux);
 
-        // mesh.triangles = trianglesAux;
+        mesh.vertices = verticesAux;
+        mesh.triangles = trianglesAux;
+        // mesh.normals = normalsAux;
+        mesh.uv = uvAux;
 
         // Free memory
         uvs.Dispose();
