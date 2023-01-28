@@ -1,11 +1,9 @@
 ﻿using UnityEngine;
-using System.Collections;
 using System.Linq;
 
 [CreateAssetMenu()]
 public class TextureData : UpdatableData
 {
-
     const int textureSize = 512;
     const TextureFormat textureFormat = TextureFormat.RGB565;
 
@@ -39,8 +37,8 @@ public class TextureData : UpdatableData
     /// </summary>
     public void UpdateMeshHeights(Material material, Settings settings)
     {
-        float minHeight = settings.heightMapSettings.minHeight;
-        float maxHeight = settings.heightMapSettings.maxHeight;
+        float minHeight = settings.minHeight;
+        float maxHeight = settings.maxHeight;
 
         savedMinHeight = minHeight;
         savedMaxHeight = maxHeight;
