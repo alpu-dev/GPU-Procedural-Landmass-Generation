@@ -1,115 +1,83 @@
 // Each #kernel tells which function to compile; you can have many kernels
+
+struct Vector2{
+    float x;
+    float y;
+};
+struct Vector3{
+    float x;
+    float y;
+    float z;
+};
+
+uint numVertsPerLine_ui;
+float numVertsPerLine_f;
+
+StructuredBuffer<float> heightmap;
+
+// MeshData Buffers
+RWStructuredBuffer<int> triangles;
+RWStructuredBuffer<Vector2> uvs;
+RWStructuredBuffer<Vector3> normals;
+RWStructuredBuffer<Vector3> vertices;
+
 #pragma kernel Mesh
+[numthreads(32,32,1)]
+void Mesh (uint3 threadCoord : SV_DispatchThreadID) {
+    uint threadId = threadCoord.x + threadCoord.y * numVertsPerLine_ui;
+    
+    if (threadCoord.x < numVertsPerLine_ui && threadCoord.y < numVertsPerLine_ui) {
+        // Puede que la X y Z de los vértices no sean los índices de los hilos
+        vertices[threadId].x = threadCoord.x;
+        vertices[threadId].y = heightmap[threadId];
+        vertices[threadId].z = threadCoord.y;
 
-struct Coord {
-    int x;
-    int y;
-};
-
-struct EdgeConnectionVertexData {
-    int vertexIndex;
-    int mainVertexAIndex;
-    int mainVertexBIndex;
-    float dstPercentFromAToB;
-};
-EdgeConnectionVertexData CreateEdgeConnectionVertexData(int vertexIndex, int mainVertexAIndex, int mainVertexBIndex, float dstPercentFromAToB);
-
-// Mesh data variables
-int numVertsPerLine;
-int skipIncrement;
-StructuredBuffer<int2> uvs;
-StructuredBuffer<int3> vertices;
-StructuredBuffer<int> triangles;
-StructuredBuffer<int3> bakedNormals;
-StructuredBuffer<int3> outOfMeshVertices;
-StructuredBuffer<int> outOfMeshTriangles;
-
-StructuredBuffer<int> heightmap;
-RWStructuredBuffer<int> vertexIndicesMap;
-RWTexture2D<float4> Result;
-
-
-[numthreads(8,8,1)]
-void Mesh (uint3 id : SV_DispatchThreadID, uint3 groupID : SV_GroupID, uint threadGroupID : SV_GroupIndex) {
-    // uint threadID = threadGroupID + (64 * (groupID.x + groupID.y * numVertsPerLine));
-
-    // int _numVertsPerLine = numVertsPerLine;
-    // bool isOutOfMeshVertex = globalThreadID.y == 0 || globalThreadID.y == _numVertsPerLine - 1 || globalThreadID.x == 0 || globalThreadID.x == _numVertsPerLine - 1;
-    // bool isSkippedVertex = globalThreadID.x > 2 && globalThreadID.x < _numVertsPerLine - 3 && globalThreadID.y > 2 && globalThreadID.y < _numVertsPerLine - 3 && ((globalThreadID.x - 2) % skipIncrement != 0 || (globalThreadID.y - 2) % skipIncrement != 0);
-    // bool isMeshEdgeVertex = (globalThreadID.y == 1 || globalThreadID.y == _numVertsPerLine - 2 || globalThreadID.x == 1 || globalThreadID.x == _numVertsPerLine - 2) && !isOutOfMeshVertex;
-    // bool isMainVertex = (globalThreadID.x - 2) % skipIncrement == 0 && (globalThreadID.y - 2) % skipIncrement == 0 && !isOutOfMeshVertex && !isMeshEdgeVertex;
-    // bool isEdgeConnectionVertex = (globalThreadID.y == 2 || globalThreadID.y == _numVertsPerLine - 3 || globalThreadID.x == 2 || globalThreadID.x == _numVertsPerLine - 3) && !isOutOfMeshVertex && !isMeshEdgeVertex && !isMainVertex;
-
-    // // Primer if
-    // int outOfMeshVertexIndex = 0;
-    // int meshVertexIndex = 0;
-    // // outOfMeshVertexIndex y meshVertexIndex necesitan ser compartidas, buscar como hacerlo
-    // // o crear otro metodo para conseguir lo mismo
-    // if (isOutOfMeshVertex) {
-    //     vertexIndicesMap[threadID] = 0;
-    //     outOfMeshVertexIndex--;
-    // }
-    // else if (!isSkippedVertex) {
-    //     vertexIndicesMap[threadID] = 0;
-    //     meshVertexIndex++;
-
-    //     int vertexIndex = vertexIndicesMap[threadID];
-    //     float2 percent = float2(globalThreadID.x - 1, globalThreadID.y - 1) / (_numVertsPerLine - 3);
-    //     // float2 topLeft = float2(-1, 1) * meshSettings.MeshWorldSize / 2f;
-    //     // float2 vertexPosition2D = topLeft + new float2(percent.x, -percent.y) * meshSettings.MeshWorldSize;
-    //     float2 topLeft = float2(-1, 1) * 1 / 2.0f;
-    //     float2 vertexPosition2D = topLeft + float2(percent.x, -percent.y) * 1;
-    //     float height = heightmap[threadID];
-
-    //     if (isEdgeConnectionVertex) {
-    //         bool isVertical = globalThreadID.x == 2 || globalThreadID.x == _numVertsPerLine - 3;
-    //         int dstToMainVertexA = (isVertical ? globalThreadID.y - 2 : globalThreadID.x - 2) % skipIncrement;
-    //         int dstToMainVertexB = skipIncrement - dstToMainVertexA;
-    //         float dstPercentFromAToB = dstToMainVertexA / (float)skipIncrement;
-
-    //         // A GPU
-    //         Coord coordA;
-    //         coordA.x = isVertical ? globalThreadID.x : globalThreadID.x - dstToMainVertexA;
-    //         coordA.y = isVertical ? globalThreadID.y - dstToMainVertexA : globalThreadID.y;
-    //         Coord coordB;
-    //         coordB.x = isVertical ? globalThreadID.x : globalThreadID.x + dstToMainVertexB;
-    //         coordB.x = isVertical ? globalThreadID.y + dstToMainVertexB : globalThreadID.y;
-
-    //         float heightMainVertexA = heightmap[coordA.y * _numVertsPerLine + coordA.x];
-    //         float heightMainVertexB = heightmap[coordA.y * _numVertsPerLine + coordA.x];
-
-    //         height = heightMainVertexA * (1 - dstPercentFromAToB) + heightMainVertexB * dstPercentFromAToB;
-
-    //         // Esto no funca
-    //         EdgeConnectionVertexData edgeConnectionVertexData = EdgeConnectionVertexData(vertexIndex, vertexIndicesMap[coordA.x, coordA.y], vertexIndicesMap[coordB.x, coordB.y], dstPercentFromAToB);
-
-    //         // Pasarlo a GPU
-    //         meshData.DeclareEdgeConnectionVertex(edgeConnectionVertexData);
-    //     }
-
-    //     meshData.AddVertex(new float3(vertexPosition2D.x, height, vertexPosition2D.y), percent, vertexIndex);
-
-    //     bool createTriangle = globalThreadID.x < _numVertsPerLine - 1 && globalThreadID.y < _numVertsPerLine - 1 && (!isEdgeConnectionVertex || (globalThreadID.x != 2 && globalThreadID.y != 2));
-
-    //     if (createTriangle) {
-    //         int currentIncrement = (isMainVertex && globalThreadID.x != _numVertsPerLine - 3 && globalThreadID.y != _numVertsPerLine - 3) ? skipIncrement : 1;
-
-    //         int a = vertexIndicesMap[threadID];
-    //         int b = vertexIndicesMap[globalThreadID.x + currentIncrement, globalThreadID.y];
-    //         int c = vertexIndicesMap[globalThreadID.x, globalThreadID.y + currentIncrement];
-    //         int d = vertexIndicesMap[globalThreadID.x + currentIncrement, globalThreadID.y + currentIncrement];
-    //         meshData.AddTriangle(a, d, c);
-    //         meshData.AddTriangle(d, a, b);
-    //     }
-    // }
-
-    Result[id.xy] = float4(id.x & id.y, (id.x & 15)/15.0, (id.y & 15)/15.0, 0.0);
+        // Intentar conseguir más de un dígito después de la coma
+        uvs[threadId].x = threadCoord.x / numVertsPerLine_f;
+        uvs[threadId].y = threadCoord.y / numVertsPerLine_f;
+    }
+    
+    if (threadCoord.x < numVertsPerLine_ui - 1 && threadCoord.y < numVertsPerLine_ui) {
+        // Each thread creates two triangles going clockwise through four vertices
+        // First triangle 
+        triangles[threadId * 6] = threadId;
+        triangles[threadId * 6 + 1] = threadId + numVertsPerLine_ui;
+        triangles[threadId * 6 + 2] = threadId + 1 + numVertsPerLine_ui;
+        // Second triangle
+        triangles[threadId * 6 + 3] = threadId + 1;
+        triangles[threadId * 6 + 4] = threadId;
+        triangles[threadId * 6 + 5] = threadId + 1 + numVertsPerLine_ui;
+    }
 }
 
-EdgeConnectionVertexData CreateEdgeConnectionVertexData(int vertexIndex, int mainVertexAIndex, int mainVertexBIndex, float dstPercentFromAToB) {
-    EdgeConnectionVertexData edgeConnectionVertexData;
-    edgeConnectionVertexData.vertexIndex = vertexIndex;
-    edgeConnectionVertexData.mainVertexAIndex = mainVertexAIndex;
-    edgeConnectionVertexData.mainVertexBIndex = mainVertexBIndex;
-    edgeConnectionVertexData.dstPercentFromAToB = dstPercentFromAToB;
+#pragma kernel MeshNormals
+[numthreads(32,32,1)]
+void MeshNormals (uint3 threadCoord : SV_DispatchThreadID) {
+    uint threadId = threadCoord.x + threadCoord.y * numVertsPerLine_ui;
+    uint normalTriangleIndex = threadId * 3;
+
+    int vertexIndexA = triangles[normalTriangleIndex];
+    int vertexIndexB = triangles[normalTriangleIndex + 1];
+    int vertexIndexC = triangles[normalTriangleIndex + 2];
+
+    Vector3 A = vertices[vertexIndexA];
+    Vector3 B = vertices[vertexIndexB];
+    Vector3 C = vertices[vertexIndexC];
+
+    Vector3 AB = {B.x - A.x, B.y - A.y, B.z - A.z};
+    Vector3 AC = {C.x - A.x, C.y - A.y, C.z - A.z};
+
+    Vector3 normalVec = {0,1,0 };
+    // Vector3 normalVec = {
+    //     ((AB.y * AC.z) - (AB.z * AC.y)),
+    //     ((AB.z * AC.x) - (AB.x * AC.z)),
+    //     ((AB.x * AC.y) - (AB.y * AC.x))
+    // };
+    
+    // Normalizing factor pending to define a Vector3 operator*.
+    // int normax = 1 / sqrt(pow(normalVec.x, 2) + pow(normalVec.y, 2) + pow(normalVec.z, 2));
+    
+    normals[vertexIndexA] = normalVec;
+    normals[vertexIndexB] = normalVec;
+    normals[vertexIndexC] = normalVec;
 }

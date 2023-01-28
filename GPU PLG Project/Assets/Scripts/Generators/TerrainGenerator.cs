@@ -1,130 +1,80 @@
-﻿using UnityEngine;
 using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
 
 public class TerrainGenerator : MonoBehaviour
 {
+    public int GridSize;
 
-    const float viewerMoveThresholdForChunkUpdate = 25f;
-    const float sqrViewerMoveThresholdForChunkUpdate = viewerMoveThresholdForChunkUpdate * viewerMoveThresholdForChunkUpdate;
+    [SerializeField]
+    private Settings _settings;
+    private Renderer _textureRender;
+    private MeshFilter _meshFilter;
+    public Material terrainMaterial;
 
-    public int colliderLODIndex;
-    public LODInfo[] detailLevels;
+    private List<Chunk> _chunkList;
 
-    public Settings settings;
-
-    public Transform viewer;
-    public Material mapMaterial;
-
-    Vector2 viewerPosition;
-    Vector2 viewerPositionOld;
-
-    float meshWorldSize;
-    int chunksVisibleInViewDst;
-
-    // Stores all generated chunks
-    Dictionary<Vector2, TerrainChunk> terrainChunkDictionary = new Dictionary<Vector2, TerrainChunk>();
-    // Stores visible chunks
-    List<TerrainChunk> visibleTerrainChunks = new List<TerrainChunk>();
-
-    void Start()
+    private void Start()
     {
-        settings.textureData.ApplyToMaterial(mapMaterial, settings);
-        settings.textureData.UpdateMeshHeights(mapMaterial, settings);
-
-        // Maximum view distance
-        float maxViewDst = detailLevels[detailLevels.Length - 1].visibleDstThreshold;
-        meshWorldSize = settings.meshSettings.meshWorldSize;
-        // View distance in chunks
-        chunksVisibleInViewDst = Mathf.RoundToInt(maxViewDst / meshWorldSize);
-
-        UpdateVisibleChunks();
+        _chunkList = new List<Chunk>();
     }
 
-    void Update()
+    void OnDrawGizmos()
     {
-        viewerPosition = new Vector2(viewer.position.x, viewer.position.z);
+        Gizmos.color = Color.yellow;
 
-        // If the viewer changed position, the chunks must update its collision mesh
-        if (viewerPosition != viewerPositionOld)
+        foreach (Chunk chunk in _chunkList)
         {
-            foreach (TerrainChunk chunk in visibleTerrainChunks)
+            int i = 0;
+
+            foreach (Vector3 vertex in chunk._mesh.vertices)
             {
-                chunk.UpdateCollisionMesh();
+                // Gizmos.DrawSphere(vertex, 0.1f);
+                Handles.Label(vertex, $"{i}");
+                i++;
             }
-        }
 
-        // If the viewer position is beyond the movement threshold, all visible chunks must be updated
-        if ((viewerPositionOld - viewerPosition).sqrMagnitude > sqrViewerMoveThresholdForChunkUpdate)
-        {
-            viewerPositionOld = viewerPosition;
-            UpdateVisibleChunks();
+            // for (int i = 0; i < chunk._mesh.triangles.Length / 2; i++)
+            // {
+            //     var p1 = chunk._mesh.vertices[chunk._mesh.triangles[2 * i]];
+            //     var p2 = chunk._mesh.vertices[chunk._mesh.triangles[(2 * i) + 1]];
+            //     var thickness = 3;
+            //     Handles.DrawBezier(p1, p2, p1, p2, Color.red, null, thickness);
+            // }
         }
     }
 
-    void UpdateVisibleChunks()
+    public void GenerateTerrain()
     {
-        HashSet<Vector2> alreadyUpdatedChunkCoords = new HashSet<Vector2>();
+        _settings.textureData.ApplyToMaterial(terrainMaterial, _settings);
+        _settings.textureData.UpdateMeshHeights(terrainMaterial, _settings);
 
-        // Add visible chunks to already updated chunks and updates them
-        for (int i = visibleTerrainChunks.Count - 1; i >= 0; i--)
-        {
-            alreadyUpdatedChunkCoords.Add(visibleTerrainChunks[i].coord);
-            visibleTerrainChunks[i].UpdateTerrainChunk();
-        }
+        // Change to optimize, check for crated chunks isntead of destroy the list
+        if (_chunkList != null)
+            foreach (var Chunk in _chunkList)
+                Chunk.DestroyChunk();
 
-        int currentChunkCoordX = Mathf.RoundToInt(viewerPosition.x / meshWorldSize);
-        int currentChunkCoordY = Mathf.RoundToInt(viewerPosition.y / meshWorldSize);
+        _chunkList = new List<Chunk>();
 
-        // Create new chunks and update the already existing
-        for (int yOffset = -chunksVisibleInViewDst; yOffset <= chunksVisibleInViewDst; yOffset++)
-        {
-            for (int xOffset = -chunksVisibleInViewDst; xOffset <= chunksVisibleInViewDst; xOffset++)
+        int size = _settings.ChunkSize;
+
+        Debug.Log($"Chunk line {size}");
+        Debug.Log($"Chunk size {size * size}");
+
+        for (int y = 0; y < GridSize; y++)
+            for (int x = 0; x < GridSize; x++)
             {
-                Vector2 viewedChunkCoord = new Vector2(currentChunkCoordX + xOffset, currentChunkCoordY + yOffset);
-
-                if (!alreadyUpdatedChunkCoords.Contains(viewedChunkCoord))
-                {
-                    if (terrainChunkDictionary.ContainsKey(viewedChunkCoord))
-                    {
-                        terrainChunkDictionary[viewedChunkCoord].UpdateTerrainChunk();
-                    }
-                    else
-                    {
-                        TerrainChunk newChunk = new TerrainChunk(settings, viewedChunkCoord, detailLevels, colliderLODIndex, transform, viewer, mapMaterial);
-                        terrainChunkDictionary.Add(viewedChunkCoord, newChunk);
-                        newChunk.onVisibilityChanged += OnTerrainChunkVisibilityChanged;
-                        newChunk.Load();
-                    }
-                }
+                _chunkList.Add(new Chunk(_settings, new Vector2(x * (size - 1), y * (size - 1)), transform, terrainMaterial));
+                _chunkList[x + y * GridSize].GenerateChunk();
             }
-        }
     }
 
-    void OnTerrainChunkVisibilityChanged(TerrainChunk chunk, bool isVisible)
+    public void DrawTexture(Texture2D texture)
     {
-        if (isVisible)
-        {
-            visibleTerrainChunks.Add(chunk);
-        }
-        else
-        {
-            visibleTerrainChunks.Remove(chunk);
-        }
-    }
-}
+        _textureRender.sharedMaterial.mainTexture = texture;
+        _textureRender.transform.localScale = new Vector3(texture.width, 1, texture.height) / 10f;
 
-[System.Serializable]
-public struct LODInfo
-{
-    [Range(0, MeshSettings.numSupportedLODs - 1)]
-    public int lod;
-    public float visibleDstThreshold;
-
-    public float sqrVisibleDstThreshold
-    {
-        get
-        {
-            return visibleDstThreshold * visibleDstThreshold;
-        }
+        _textureRender.gameObject.SetActive(true);
+        _meshFilter.gameObject.SetActive(false);
     }
 }

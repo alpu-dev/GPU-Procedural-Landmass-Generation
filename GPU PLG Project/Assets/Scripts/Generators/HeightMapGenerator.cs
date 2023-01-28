@@ -1,67 +1,67 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 public static class HeightMapGenerator
 {
-    public static HeightMap GenerateHeightMap(Settings settings, Vector2 sampleCentre)
+    private static float[] _noise;
+    private static float[] _heights;
+    private static int _idx;
+
+    public static float[] GenerateHeightMap(Settings settings, Vector2 topLeftCorner)
     {
-        Settings.Mode mode = settings.noiseGenerationMode;
-        if (mode == Settings.Mode.CPU) return GenerateHeightMapCPU(settings, sampleCentre);
-        if (mode == Settings.Mode.GPU) return GenerateHeightMapGPU(settings, sampleCentre);
-        else return new HeightMap(new float[1, 1], 0, 0);
+        Settings.Mode mode = settings.heightMapGenerationMode;
+        if (mode == Settings.Mode.CPU) return GetHeightArrayCPU(settings, topLeftCorner);
+        if (mode == Settings.Mode.GPU) return GetHeightArrayGPU(settings, topLeftCorner);
+        else
+        {
+            Debug.Log("GenerateHeightMap returns null");
+            return null;
+        }
     }
 
-    public static HeightMap GenerateHeightMapCPU(Settings settings, Vector2 sampleCentre)
+    public static float[] GetHeightArrayCPU(Settings settings, Vector2 topLeftCorner)
     {
-        float[,] values = NoiseGenerator.GenerateNoiseMap(settings, sampleCentre);
+        _heights = new float[settings.ChunkSize * settings.ChunkSize];
 
-        AnimationCurve heightCurve_threadsafe = new AnimationCurve(settings.heightMapSettings.heightCurve.keys);
+        _noise = NoiseGenerator.GenerateNoise(settings, topLeftCorner);
 
-        float minValue = float.MaxValue;
-        float maxValue = float.MinValue;
-
-        for (int i = 0; i < settings.meshSettings.numVertsPerLine; i++)
+        for (int y = 0; y < settings.ChunkSize; y++)
         {
-            for (int j = 0; j < settings.meshSettings.numVertsPerLine; j++)
+            for (int x = 0; x < settings.ChunkSize; x++)
             {
-                values[i, j] *= heightCurve_threadsafe.Evaluate(values[i, j]) * settings.heightMapSettings.heightMultiplier;
+                _idx = x + y * settings.ChunkSize;
 
-                if (values[i, j] > maxValue)
-                {
-                    maxValue = values[i, j];
-                }
-                if (values[i, j] < minValue)
-                {
-                    minValue = values[i, j];
-                }
+                _heights[_idx] = settings.heightCurve.Evaluate(_noise[_idx]) * settings.heightMultiplier;
             }
         }
 
-        return new HeightMap(values, minValue, maxValue);
+        return _heights;
     }
 
-    public static HeightMap GenerateHeightMapGPU(Settings settings, Vector2 sampleCentre)
+    public static float[] GetHeightArrayGPU(Settings settings, Vector2 topLeftCorner)
     {
-        float[,] values = NoiseGenerator.GenerateNoiseMapGPU(settings, sampleCentre);
+        _heights = new float[settings.ChunkSize * settings.ChunkSize];
 
-        int mapWidth = settings.meshSettings.numVertsPerLine;
-        int mapHeight = settings.meshSettings.numVertsPerLine;
+        int mapWidth = settings.ChunkSize;
+        int mapHeight = settings.ChunkSize;
 
-        ComputeShader heightmapCS = settings.computeShaders.heightmap;
-
-        // Set variables
-        heightmapCS.SetFloat("heightmapMultiplier", settings.heightMapSettings.heightMultiplier);
+        ComputeShader heightmapCS = settings.HeightMapComputeShader;
 
         // Kernel to execute
         int kernel = heightmapCS.FindKernel("Heightmap");
 
+        // Set variables
+        heightmapCS.SetFloat("heightmapMultiplier", settings.heightMultiplier);
+
         // Create buffers
         ComputeBuffer heightmapBuffer = new ComputeBuffer(mapWidth * mapHeight, sizeof(float));
-        ComputeBuffer animationKeyBuffer = new ComputeBuffer(settings.heightMapSettings.heightCurve.keys.Length, CurveKey.GetByteSize());
+        ComputeBuffer animationKeyBuffer = new ComputeBuffer(settings.heightCurve.keys.Length, CurveKey.GetByteSize());
 
         // Set buffers
-        heightmapBuffer.SetData(values);
-        animationKeyBuffer.SetData(settings.heightMapSettings.heightCurve.keys.ToCurveKey());
+        // The data for the initial height map is the noise array
+        heightmapBuffer.SetData(NoiseGenerator.GenerateNoise(settings, topLeftCorner));
+        animationKeyBuffer.SetData(settings.heightCurve.keys.ToCurveKey());
+
         heightmapCS.SetBuffer(kernel, "heightmapResult", heightmapBuffer);
         heightmapCS.SetBuffer(kernel, "curveKeysBuffer", animationKeyBuffer);
 
@@ -72,67 +72,39 @@ public static class HeightMapGenerator
         int[] threadGroups = {Mathf.CeilToInt(mapWidth / kernelThreadGroupSizes[0]) + 1,
                               Mathf.CeilToInt(mapHeight / kernelThreadGroupSizes[1]) + 1};
 
-        // Debug.Log("---------- Heightmap ----------");
-        // Debug.Log($"Dimension del mapa: x = {mapDim[0]}, y = {mapDim[1]}, z = {mapDim[2]}");
-        // Debug.Log($"Número de grupos: x = {threadGroups[0]}, y = {threadGroups[1]}, z = {threadGroups[2]}");
-        // Debug.Log($"Total threads: {threadGroups[0] * threadGroups[1] * 8 * 8}");
         heightmapCS.SetInts("groupDim", threadGroups);
 
         // Call kernel
         heightmapCS.Dispatch(kernel, threadGroups[0], threadGroups[1], 1);
 
         // Get result
-        heightmapBuffer.GetData(values);
+        heightmapBuffer.GetData(_heights);
 
         // Free memory
         heightmapBuffer.Dispose();
         animationKeyBuffer.Dispose();
 
-        // for (int y = 0; y < mapHeight; y++)
-        // {
-        //     for (int x = 0; x < mapWidth; x++)
-        //     {
-        //         Debug.Log($"Pos: {x + mapWidth * y} Value: {values[x, y]}");
-        //     }
-        // }
-
-        return new HeightMap(values);
+        return _heights;
     }
 
     /// <summary>
     /// Extracts the data needed by CurveKeys from Keyframes.
     /// </summary>
     /// <param name="keyframes">Array of Keyframes where data will be obtained from.</param>
-    /// <returns>List of CurveKeys.</returns>
-    private static List<CurveKey> ToCurveKey(this Keyframe[] keyframes)
+    /// <returns>An array of CurveKeys.</returns>
+    private static CurveKey[] ToCurveKey(this Keyframe[] keyframes)
     {
-        List<CurveKey> curveKeys = new List<CurveKey>();
-        CurveKey curveKey;
+        CurveKey[] curveKeys = new CurveKey[keyframes.Length];
 
-        foreach (Keyframe keyframe in keyframes)
+        for (int i = 0; i < keyframes.Length; i++)
         {
-            curveKey.time = keyframe.time;
-            curveKey.value = keyframe.value;
-            curveKey.inTangent = keyframe.inTangent;
-            curveKey.outTangent = keyframe.outTangent;
-            curveKeys.Add(curveKey);
+            curveKeys[i].time = keyframes[i].time;
+            curveKeys[i].value = keyframes[i].value;
+            curveKeys[i].inTangent = keyframes[i].inTangent;
+            curveKeys[i].outTangent = keyframes[i].outTangent;
         }
 
         return curveKeys;
-    }
-}
-
-public struct HeightMap
-{
-    public readonly float[,] values;
-    public readonly float minValue;
-    public readonly float maxValue;
-
-    public HeightMap(float[,] values, float minValue = 0, float maxValue = 0)
-    {
-        this.values = values;
-        this.minValue = minValue;
-        this.maxValue = maxValue;
     }
 }
 

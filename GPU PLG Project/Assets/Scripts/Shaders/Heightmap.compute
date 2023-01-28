@@ -19,9 +19,9 @@ float EvaluateAux(CurveKey lck, CurveKey rck, float t);
 void FindCurveKeys(float value, out CurveKey leftKey, out CurveKey rightKey);
 
 [numthreads(8,8,1)]
-void Heightmap (uint3 globalThreadID : SV_DispatchThreadID, uint3 groupID : SV_GroupID, uint threadGroupID : SV_GroupIndex) {
+void Heightmap (uint3 groupID : SV_GroupID, uint threadGroupID : SV_GroupIndex) {
     uint threadID = threadGroupID + (64 * (groupID.x + groupID.y * groupDim.x));
-    heightmapResult[threadID] *= Evaluate(heightmapResult[threadID]) * heightmapMultiplier;
+    heightmapResult[threadID] = Evaluate(heightmapResult[threadID]) * heightmapMultiplier;
 }
 
 float Evaluate(float value) {

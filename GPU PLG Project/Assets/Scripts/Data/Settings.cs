@@ -6,12 +6,87 @@ public class Settings : ScriptableObject
     public enum Mode { CPU, GPU };
 
     [Header("Generation modes")]
+    [InspectorName("Mesh")]
     public Mode meshGenerationMode;
+    [InspectorName("Height Map")]
     public Mode heightMapGenerationMode;
+    [InspectorName("Noise")]
     public Mode noiseGenerationMode;
+
     [Space(10)]
-    public MeshSettings meshSettings;
-    public HeightMapSettings heightMapSettings;
-    public ComputeShaders computeShaders;
+    [Header("Mesh settings")]
+    [Range(0, numSupportedChunkSizes - 1)]
+    public int ChunkSizeIndex;
+    public const int numSupportedChunkSizes = 7;
+    public static readonly int[] SupportedChunkSizes = { 32, 64, 128, 256, 512, 1024, 2048 };
+
+    /// <summary>
+    /// Number of vertices of one of the dimensions of the square.
+    /// </summary>
+    public int ChunkSize
+    {
+        get { return SupportedChunkSizes[ChunkSizeIndex]; }
+    }
+
+    [Space(10)]
+    [Header("Height map settings")]
+    public AnimationCurve heightCurve;
+    public float heightMultiplier;
+
+    /// <summary>
+    /// Returns height's minimum value
+    /// </summary>
+    public float minHeight
+    {
+        get { return heightMultiplier * heightCurve.Evaluate(0); }
+    }
+
+    /// <summary>
+    /// Returns height's maximum value
+    /// </summary>
+    public float maxHeight
+    {
+        get { return heightMultiplier * heightCurve.Evaluate(1); }
+    }
+
+    [Space(10)]
+    [Header("Noise settings")]
+    public float scale = 50;
+    [Range(2, 12)]
+    public int octaves = 6;
+    [Range(0, 1)]
+    public float persistance = .6f;
+    public float lacunarity = 2;
+
+    public int seed;
+    public Vector2 offset;
+
+    [Space(10)]
+    [Header("Shaders")]
+    public ComputeShader MeshComputeShader;
+    public ComputeShader HeightMapComputeShader;
+    public ComputeShader NoiseComputeShader;
+
+    [Space(10)]
     public TextureData textureData;
+
+    public event System.Action OnValuesUpdated;
+
+#if UNITY_EDITOR
+    protected virtual void OnValidate()
+    {
+        UnityEditor.EditorApplication.update += NotifyOfUpdatedValues;
+    }
+
+    public void NotifyOfUpdatedValues()
+    {
+        UnityEditor.EditorApplication.update -= NotifyOfUpdatedValues;
+
+        OnValuesUpdated += FindObjectOfType<TerrainGenerator>().GenerateTerrain;
+
+        if (OnValuesUpdated != null)
+            OnValuesUpdated();
+    }
+
+#endif
 }
