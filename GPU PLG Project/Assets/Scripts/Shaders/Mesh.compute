@@ -37,16 +37,22 @@ void Mesh (uint3 threadCoord : SV_DispatchThreadID) {
         uvs[threadId].y = threadCoord.y / numVertsPerLine_f;
     }
     
-    if (threadCoord.x < numVertsPerLine_ui - 1 && threadCoord.y < numVertsPerLine_ui) {
+    if (threadCoord.x < numVertsPerLine_ui - 1 && threadCoord.y < numVertsPerLine_ui - 1) {
         // Each thread creates two triangles going clockwise through four vertices
         // First triangle 
-        triangles[threadId * 6] = threadId;
-        triangles[threadId * 6 + 1] = threadId + numVertsPerLine_ui;
-        triangles[threadId * 6 + 2] = threadId + 1 + numVertsPerLine_ui;
+        triangles[(threadId * 6) - threadCoord.y * 6] = threadId;
+        triangles[(threadId * 6 + 1) - threadCoord.y * 6] = threadId + numVertsPerLine_ui;
+        triangles[(threadId * 6 + 2) - threadCoord.y * 6] = threadId + 1 + numVertsPerLine_ui;
         // Second triangle
-        triangles[threadId * 6 + 3] = threadId + 1;
-        triangles[threadId * 6 + 4] = threadId;
-        triangles[threadId * 6 + 5] = threadId + 1 + numVertsPerLine_ui;
+        triangles[(threadId * 6 + 3) - threadCoord.y * 6] = threadId + 1;
+        triangles[(threadId * 6 + 4) - threadCoord.y * 6] = threadId;
+        triangles[(threadId * 6 + 5) - threadCoord.y * 6] = threadId + 1 + numVertsPerLine_ui;
+    }
+
+    if(threadId == 990) {
+        triangles[threadId * 6 + 3] = 991;
+        triangles[threadId * 6 + 4] = 990;
+        triangles[threadId * 6 + 5] = 1023;
     }
 }
 

@@ -127,7 +127,8 @@ public class MeshGenerator : MonoBehaviour
         int numVertsPerLineI = settings.ChunkSize;
         float numVertsPerLineF = (float)settings.ChunkSize;
         int numVerts = (int)Mathf.Pow(numVertsPerLineI, 2);
-        int numTriangles = (int)Mathf.Pow(numVertsPerLineI, 2) * 6;
+        int numTriangles = (int)Mathf.Pow(numVertsPerLineI - 1, 2) * 6;
+
 
         ComputeShader meshCS = settings.MeshComputeShader;
 
@@ -152,8 +153,16 @@ public class MeshGenerator : MonoBehaviour
         //   Two triangles per vertex = six vertices per thread.
         ComputeBuffer triangles = new ComputeBuffer(numTriangles, sizeof(int));
 
+
+        // int[] testTriangles = new int[numTriangles];
+        // for (int i = 0; i < numTriangles; i++)
+        // {
+        //     testTriangles[i] = i;
+        // }
+
         // Set buffers.
         heightmapBuffer.SetData(_heightMap);
+        // triangles.SetData(testTriangles);
 
         meshCS.SetBuffer(meshKernel, "uvs", uvs);
         meshCS.SetBuffer(meshKernel, "normals", normals);
