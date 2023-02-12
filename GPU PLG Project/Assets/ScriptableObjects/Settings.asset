@@ -15,7 +15,7 @@ MonoBehaviour:
   meshGenerationMode: 1
   heightMapGenerationMode: 1
   noiseGenerationMode: 0
-  ChunkSizeIndex: 0
+  ChunkSizeIndex: 1
   heightCurve:
     serializedVersion: 2
     m_Curve:
@@ -60,7 +60,7 @@ MonoBehaviour:
     m_RotationOrder: 0
   heightMultiplier: 20
   scale: 100
-  octaves: 8
+  octaves: 7
   persistance: 0.6
   lacunarity: 2
   seed: 0

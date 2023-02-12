@@ -137,7 +137,6 @@ public class MeshGenerator : MonoBehaviour
 
         // Kernel to execute.
         int meshKernel = meshCS.FindKernel("Mesh");
-        int meshNormalsKernel = meshCS.FindKernel("MeshNormals");
 
         // Set variables.
         meshCS.SetInt("numVertsPerLine_ui", numVertsPerLineI);
@@ -153,16 +152,8 @@ public class MeshGenerator : MonoBehaviour
         //   Two triangles per vertex = six vertices per thread.
         ComputeBuffer triangles = new ComputeBuffer(numTriangles, sizeof(int));
 
-
-        // int[] testTriangles = new int[numTriangles];
-        // for (int i = 0; i < numTriangles; i++)
-        // {
-        //     testTriangles[i] = i;
-        // }
-
         // Set buffers.
         heightmapBuffer.SetData(_heightMap);
-        // triangles.SetData(testTriangles);
 
         meshCS.SetBuffer(meshKernel, "uvs", uvs);
         meshCS.SetBuffer(meshKernel, "normals", normals);
@@ -182,24 +173,6 @@ public class MeshGenerator : MonoBehaviour
 
         // Call kernel
         meshCS.Dispatch(meshKernel, threadGroups[0], threadGroups[1], 1);
-
-
-        // Set buffers.
-        heightmapBuffer.SetData(_heightMap);
-
-        meshCS.SetBuffer(meshNormalsKernel, "normals", normals);
-        meshCS.SetBuffer(meshNormalsKernel, "vertices", vertices);
-        meshCS.SetBuffer(meshNormalsKernel, "triangles", triangles);
-
-        // Mesh Normals kernel config 
-        meshCS.GetKernelThreadGroupSizes(meshNormalsKernel, out kernelThreadGroupSizes[0], out kernelThreadGroupSizes[1], out kernelThreadGroupSizes[2]);
-
-        threadGroups[0] = Mathf.CeilToInt(numTriangles / kernelThreadGroupSizes[0]) + 1;
-        threadGroups[1] = Mathf.CeilToInt(numTriangles / kernelThreadGroupSizes[1]) + 1;
-
-        // Call kernel
-        meshCS.Dispatch(meshNormalsKernel, threadGroups[0], threadGroups[1], 1);
-
 
         // Get result
         _mesh = new Mesh();

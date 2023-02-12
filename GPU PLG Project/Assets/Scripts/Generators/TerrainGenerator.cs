@@ -19,33 +19,15 @@ public class TerrainGenerator : MonoBehaviour
         _chunkList = new List<Chunk>();
     }
 
-    void OnDrawGizmos()
-    {
-        Gizmos.color = Color.yellow;
-
-        foreach (Chunk chunk in _chunkList)
-        {
-            int i = 0;
-
-            foreach (Vector3 vertex in chunk._mesh.vertices)
-            {
-                // Gizmos.DrawSphere(vertex, 0.1f);
-                Handles.Label(vertex, $"{i}");
-                i++;
-            }
-
-            // for (int i = 0; i < chunk._mesh.triangles.Length / 2; i++)
-            // {
-            //     var p1 = chunk._mesh.vertices[chunk._mesh.triangles[2 * i]];
-            //     var p2 = chunk._mesh.vertices[chunk._mesh.triangles[(2 * i) + 1]];
-            //     var thickness = 3;
-            //     Handles.DrawBezier(p1, p2, p1, p2, Color.red, null, thickness);
-            // }
-        }
-    }
-
     public void GenerateTerrain()
     {
+        // foreach (Vector3 vertex in chunk._mesh.vertices)
+        // {
+        //     // Gizmos.DrawSphere(vertex, 0.1f);
+        //     Handles.Label(vertex, $"{i}");
+        //     i++;
+        // }
+
         _settings.textureData.ApplyToMaterial(terrainMaterial, _settings);
         _settings.textureData.UpdateMeshHeights(terrainMaterial, _settings);
 
