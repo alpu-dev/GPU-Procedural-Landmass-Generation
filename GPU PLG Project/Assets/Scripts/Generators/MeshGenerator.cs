@@ -129,7 +129,6 @@ public class MeshGenerator : MonoBehaviour
         int numVerts = (int)Mathf.Pow(numVertsPerLineI, 2);
         int numTriangles = (int)Mathf.Pow(numVertsPerLineI - 1, 2) * 6;
 
-
         ComputeShader meshCS = settings.MeshComputeShader;
 
         uint[] kernelThreadGroupSizes = new uint[3];
@@ -161,15 +160,11 @@ public class MeshGenerator : MonoBehaviour
         meshCS.SetBuffer(meshKernel, "triangles", triangles);
         meshCS.SetBuffer(meshKernel, "heightmap", heightmapBuffer);
 
-        // Mesh kernel config 
+        // Kernel config 
         meshCS.GetKernelThreadGroupSizes(meshKernel, out kernelThreadGroupSizes[0], out kernelThreadGroupSizes[1], out kernelThreadGroupSizes[2]);
 
         threadGroups[0] = Mathf.CeilToInt(numVertsPerLineI / kernelThreadGroupSizes[0]);
         threadGroups[1] = Mathf.CeilToInt(numVertsPerLineI / kernelThreadGroupSizes[1]);
-
-        Debug.Log($"Thread number: {kernelThreadGroupSizes[0] * kernelThreadGroupSizes[1] * threadGroups[0] * threadGroups[1]}");
-        Debug.Log($"Vertices buffer: {numVerts}");
-        Debug.Log($"Triangles buffer: {numTriangles}");
 
         // Call kernel
         meshCS.Dispatch(meshKernel, threadGroups[0], threadGroups[1], 1);

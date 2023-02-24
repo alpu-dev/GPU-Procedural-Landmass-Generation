@@ -31,17 +31,11 @@ public class TerrainGenerator : MonoBehaviour
         _settings.textureData.ApplyToMaterial(terrainMaterial, _settings);
         _settings.textureData.UpdateMeshHeights(terrainMaterial, _settings);
 
-        // Change to optimize, check for crated chunks isntead of destroy the list
-        if (_chunkList != null)
-            foreach (var Chunk in _chunkList)
-                Chunk.DestroyChunk();
+        while (transform.childCount > 0) GameObject.DestroyImmediate(transform.GetChild(0).gameObject);
 
         _chunkList = new List<Chunk>();
 
         int size = _settings.ChunkSize;
-
-        Debug.Log($"Chunk line {size}");
-        Debug.Log($"Chunk size {size * size}");
 
         for (int y = 0; y < GridSize; y++)
             for (int x = 0; x < GridSize; x++)
