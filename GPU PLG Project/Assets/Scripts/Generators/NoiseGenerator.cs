@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using UnityEngine;
 
 public class NoiseGenerator : MonoBehaviour
@@ -74,6 +75,16 @@ public class NoiseGenerator : MonoBehaviour
 
     public static float[] GenerateNoiseMapGPU(Settings settings, Vector2 topLeftCorner)
     {
+        octaveOffsets = new Vector2[settings.octaves];
+        System.Random prng = new System.Random(settings.seed);
+
+        for (int i = 0; i < settings.octaves; i++)
+        {
+            float offsetX = prng.Next(-100000, 100000) + settings.offset.x + topLeftCorner.x;
+            float offsetY = prng.Next(-100000, 100000) + settings.offset.y + topLeftCorner.y;
+            octaveOffsets[i] = new Vector2(offsetX, offsetY);
+        }
+
         numVertsPerLine = settings.ChunkSize;
         int numVerts = (int)Mathf.Pow(numVertsPerLine, 2);
 
@@ -94,14 +105,15 @@ public class NoiseGenerator : MonoBehaviour
         noiseCS.SetFloat("lacunarity", settings.lacunarity);
         noiseCS.SetFloat("persistance", settings.persistance);
 
-        noiseCS.SetFloat("offsetX", topLeftCorner.x);
-        noiseCS.SetFloat("offsetY", topLeftCorner.y);
-
         // Create buffers
         ComputeBuffer noiseBuffer = new ComputeBuffer(numVerts, sizeof(float));
+        ComputeBuffer octavesBuffer = new ComputeBuffer(settings.octaves, Marshal.SizeOf(typeof(Vector2)));
 
         // Set buffers
         noiseCS.SetBuffer(noiseKernel, "noiseResult", noiseBuffer);
+        noiseCS.SetBuffer(noiseKernel, "octavesBuffer", octavesBuffer);
+
+        octavesBuffer.SetData(octaveOffsets);
 
         // Kernel config 
         noiseCS.GetKernelThreadGroupSizes(noiseKernel, out kernelThreadGroupSizes[0], out kernelThreadGroupSizes[1], out kernelThreadGroupSizes[2]);
@@ -118,6 +130,7 @@ public class NoiseGenerator : MonoBehaviour
 
         // Free memory
         noiseBuffer.Dispose();
+        octavesBuffer.Dispose();
 
         return noiseValues;
     }

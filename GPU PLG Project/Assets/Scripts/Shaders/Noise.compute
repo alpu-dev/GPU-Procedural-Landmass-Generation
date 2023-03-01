@@ -1,7 +1,13 @@
 // Each #kernel tells which function to compile; you can have many kernels
 #pragma kernel Noise
 
+struct Vector2 {
+    float x;
+    float y;
+};
+
 RWStructuredBuffer<float> noiseResult;
+RWStructuredBuffer<Vector2> octavesBuffer;
 
 int   seed;
 int   octaves;
@@ -46,29 +52,42 @@ float Grad2(int hash, float x, float y);
 float Fade(float t);
 int FastFloor(float x);
 float Lerp (float t, float a, float b);
-float Noise2(float x, float y, float scale);
+float Noise2(float x, float y);
 
 // https://docs.microsoft.com/en-us/windows/win32/direct3dhlsl/sv-dispatchthreadid
 [numthreads(8,8,1)]
 void Noise (uint3 threadCoord : SV_DispatchThreadID) {
     uint threadID = threadCoord.x + threadCoord.y * numVertsPerLine_ui;
 
-	float posX = threadCoord.x + offsetX;
-	float posY = threadCoord.y + offsetY;
+    float amplitude = 1;
+    float frequency = 1;
+    float noiseValue = 0;
 
-    // noiseResult[threadID] = (Noise2(threadCoord.x, threadCoord.y) + 0.999f) * 0.5f;
-    noiseResult[threadID] = Noise2(posX, posY, scale);
+    float sampleX = 0;
+    float sampleY = 0;
+
+    float perlinValue = 0;
+
+    for (int i = 0; i < octaves; i++) {
+        sampleX = (threadCoord.x + octavesBuffer[i].x) / scale * frequency;
+        sampleY = (threadCoord.y + octavesBuffer[i].y) / scale * frequency;
+
+        perlinValue = Noise2(sampleX, sampleY);
+        noiseValue += perlinValue * amplitude;
+
+        amplitude *= persistance;
+        frequency *= lacunarity;
+    }
+    
+    noiseResult[threadID] = noiseValue;
 }
 
-// 2D float Perlin noise.
-float Noise2(float x, float y, float scale)
+// 2D float Perlin noise between -1 and 1.
+float Noise2(float x, float y)
 {
     int ix0, iy0, ix1, iy1;
     float fx0, fy0, fx1, fy1;
     float s, t, nx0, nx1, n0, n1;
-
-	x = x / scale;
-	y = y / scale;
 
     ix0 = FastFloor(x); 	// Integer part of x
     iy0 = FastFloor(y); 	// Integer part of y
