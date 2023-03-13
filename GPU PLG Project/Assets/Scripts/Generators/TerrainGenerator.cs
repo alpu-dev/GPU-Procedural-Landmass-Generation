@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEditor;
 using UnityEngine;
 
 public class TerrainGenerator : MonoBehaviour
@@ -21,13 +20,6 @@ public class TerrainGenerator : MonoBehaviour
 
     public void GenerateTerrain()
     {
-        // foreach (Vector3 vertex in chunk._mesh.vertices)
-        // {
-        //     // Gizmos.DrawSphere(vertex, 0.1f);
-        //     Handles.Label(vertex, $"{i}");
-        //     i++;
-        // }
-
         _settings.textureData.ApplyToMaterial(terrainMaterial, _settings);
         _settings.textureData.UpdateMeshHeights(terrainMaterial, _settings);
 
@@ -43,6 +35,15 @@ public class TerrainGenerator : MonoBehaviour
                 _chunkList.Add(new Chunk(_settings, new Vector2(x * (size - 1), y * (size - 1)), transform, terrainMaterial));
                 _chunkList[x + y * GridSize].GenerateChunk();
             }
+    }
+
+    private void OnDrawGizmos()
+    {
+        //for (int i = 1000; i < 3000; i++)
+        //{
+        //    // Gizmos.DrawSphere(vertex, 0.1f);
+        //    Handles.Label(_chunkList[0]._mesh.vertices[i], $"{i}");
+        //}
     }
 
     public void DrawTexture(Texture2D texture)

@@ -15,28 +15,28 @@ MonoBehaviour:
   meshGenerationMode: 1
   heightMapGenerationMode: 1
   noiseGenerationMode: 1
-  ChunkSizeIndex: 1
+  ChunkSizeIndex: 3
   heightCurve:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: -0.002994012
-      value: -0.04346654
-      inSlope: 0.5114178
-      outSlope: 0.5114178
+      time: 0
+      value: 0
+      inSlope: 0.06761293
+      outSlope: 0.06761293
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
-      outWeight: 0.33333334
+      outWeight: 1
     - serializedVersion: 3
-      time: 0.21946654
-      value: 0.2872514
-      inSlope: 0.23097038
-      outSlope: 0.23097038
+      time: 0.29457882
+      value: 0.27258003
+      inSlope: 0.26044577
+      outSlope: 0.26044577
       tangentMode: 0
       weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
+      inWeight: 0.75472784
+      outWeight: 0.40664682
     - serializedVersion: 3
       time: 0.7242992
       value: 0.7055397
