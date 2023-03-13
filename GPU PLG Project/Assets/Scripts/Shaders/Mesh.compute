@@ -18,87 +18,113 @@ StructuredBuffer<float> heightmap;
 // MeshData Buffers
 RWStructuredBuffer<int> triangles;
 RWStructuredBuffer<Vector2> uvs;
-RWStructuredBuffer<Vector3> normals;
+RWStructuredBuffer<Vector3> vertexNormals;
+RWStructuredBuffer<Vector3> triangleNormals;
 RWStructuredBuffer<Vector3> vertices;
 
 Vector3 AddVector3(Vector3 A, Vector3 B);
 Vector3 MultVector3(Vector3 A, float x);
-Vector3 CrossNormalized(Vector3 A, Vector3 B);
+Vector3 NormaliceVector3(Vector3 A);
+Vector3 CrossVector3(Vector3 A, Vector3 B);
 
 #pragma kernel Mesh
 [numthreads(32,32,1)]
 void Mesh (uint3 threadCoord : SV_DispatchThreadID) {
     uint threadId = threadCoord.x + threadCoord.y * numVertsPerLine_ui;
     
-    // Vertices and uvs calculations
+    // If the thread is inside the geometry size
     if (threadCoord.x < numVertsPerLine_ui && threadCoord.y < numVertsPerLine_ui) {
+        // Vertices and uvs calculations
         // ---- Vertices ----
-        Vector3 vertex = {  threadCoord.x,          // x
-                            heightmap[threadId],    // y
-                            threadCoord.y };        // z
+        Vector3 vertex = { threadCoord.x,          // x
+                           heightmap[threadId],    // y
+                           threadCoord.y       };  // z
 
         vertices[threadId] = vertex;
 
-        // Synchronization needed because of unpredictable access at vertices buffer ahead.
-        AllMemoryBarrier();
+        AllMemoryBarrier(); // Synchronization needed
 
         // ---- UVs ----
-        Vector2 uv = {  threadCoord.x / numVertsPerLine_f,      // x
-                        threadCoord.y / numVertsPerLine_f   };  // y
+        Vector2 uv = { threadCoord.x / numVertsPerLine_f,    // x
+                       threadCoord.y / numVertsPerLine_f };  // y
 
         uvs[threadId] = uv;
-    }
 
-    // Triangles and normals calculations
-    if (threadCoord.x < numVertsPerLine_ui - 1 && threadCoord.y < numVertsPerLine_ui - 1) {
-        // ----- Triangles ----
-        // Each thread creates two triangles of a square, going clockwise through it's four vertices
-        // First triangle 
-        triangles[(threadId * 6) - threadCoord.y * 6] = threadId;
-        triangles[(threadId * 6 + 1) - threadCoord.y * 6] = threadId + numVertsPerLine_ui;
-        triangles[(threadId * 6 + 2) - threadCoord.y * 6] = threadId + 1 + numVertsPerLine_ui;
-        // Second triangle
-        triangles[(threadId * 6 + 3) - threadCoord.y * 6] = threadId + 1;
-        triangles[(threadId * 6 + 4) - threadCoord.y * 6] = threadId;
-        triangles[(threadId * 6 + 5) - threadCoord.y * 6] = threadId + 1 + numVertsPerLine_ui;
+        // If the vertex is not on the right or top border
+        // Triangles calculations
+        if (threadCoord.x < numVertsPerLine_ui - 1 && threadCoord.y < numVertsPerLine_ui - 1) {
 
-        // ----- Normals -----
-        // Clockwise vertices of a square starting bottom left.
-        Vector3 A = vertices[threadId];
-        Vector3 B = vertices[threadId + numVertsPerLine_ui];
-        Vector3 C = vertices[threadId + 1 + numVertsPerLine_ui];
-        Vector3 D = vertices[threadId + 1];
+            // ----- Triangles ----
+            // Each thread creates two triangles of a square, going clockwise through it's four vertices
+            // First triangle 
+            triangles[(threadId * 6    ) - threadCoord.y * 6] = threadId;
+            triangles[(threadId * 6 + 1) - threadCoord.y * 6] = threadId +     numVertsPerLine_ui;
+            triangles[(threadId * 6 + 2) - threadCoord.y * 6] = threadId + 1 + numVertsPerLine_ui;
+            // Second triangle
+            triangles[(threadId * 6 + 3) - threadCoord.y * 6] = threadId + 1;
+            triangles[(threadId * 6 + 4) - threadCoord.y * 6] = threadId;
+            triangles[(threadId * 6 + 5) - threadCoord.y * 6] = threadId + 1 + numVertsPerLine_ui;
 
-        Vector3 AB = {B.x - A.x, B.y - A.y, B.z - A.z};
-        Vector3 AC = {C.x - A.x, C.y - A.y, C.z - A.z};
-        Vector3 AD = {D.x - A.x, D.y - A.y, D.z - A.z};
+            // ----- Normals -----
+            // Clockwise vertices of a square starting bottom left.
+            Vector3 A = vertices[threadId                         ];
+            Vector3 B = vertices[threadId +     numVertsPerLine_ui];
+            Vector3 C = vertices[threadId + 1 + numVertsPerLine_ui];
+            Vector3 D = vertices[threadId + 1                     ];
 
-        // Vertices A and C shares normals with both triangles
-        Vector3 normAC = AddVector3(CrossNormalized(AB, AC), CrossNormalized(AB, AD));
+            Vector3 AB = {B.x - A.x, B.y - A.y, B.z - A.z};
+            Vector3 AC = {C.x - A.x, C.y - A.y, C.z - A.z};
+            Vector3 AD = {D.x - A.x, D.y - A.y, D.z - A.z};
 
-        normals[threadId]                           = CrossNormalized(AB, AC);
-        normals[threadId + numVertsPerLine_ui]      = normAC;
-        normals[threadId + 1 + numVertsPerLine_ui]  = normAC;
-        normals[threadId + 1]                       = CrossNormalized(AB, AD);
+            triangleNormals[threadId * 2]     = CrossVector3(AB, AC);
+            triangleNormals[threadId * 2 + 1] = CrossVector3(AC, AD);
+
+            AllMemoryBarrier(); // Synchronization needed
+
+            Vector3 vertexNormal = {0, 0, 0};
+            //Vector3 vertexNormalss = {1, 0, 0};
+            //// Up right square normals
+            //vertexNormal = AddVector3(vertexNormal, CrossVector3(AB, AC));
+            //vertexNormal = AddVector3(vertexNormal, CrossVector3(AC, AD));
+
+            //// If the vertex is not on the left or bottom border
+            //if (threadCoord.x > 0 && threadCoord.y > 0) {
+            //    // Up left triangle normal
+            //    vertexNormal = AddVector3(vertexNormal, triangleNormals[(threadId - 1) * 2 + 1]);
+            //    // Bottom left square normals
+            //    vertexNormal = AddVector3(vertexNormal, triangleNormals[(threadId - numVertsPerLine_ui - 1) * 2    ]);
+            //    vertexNormal = AddVector3(vertexNormal, triangleNormals[(threadId - numVertsPerLine_ui - 1) * 2 + 1]);
+            //    // Bottom right triangle normal
+            //    vertexNormal = AddVector3(vertexNormal, triangleNormals[(threadId - numVertsPerLine_ui) * 2]);
+            //}
+            
+            vertexNormals[threadId] = NormaliceVector3(CrossVector3(AB, AC));
+        } else {
+            Vector3 vertexNormal = {0, 1, 0};
+            vertexNormals[threadId] = vertexNormal;
+        }               
     }
 }
 
-Vector3 AddVector3(Vector3 A, Vector3 B){
+Vector3 AddVector3(Vector3 A, Vector3 B) {
     Vector3 C = {A.x + B.x, A.y + B.y, A.z + B.z};
     return C;
 } 
-Vector3 MultVector3(Vector3 A, float x){
+Vector3 MultVector3(Vector3 A, float x) {
     Vector3 C = {A.x * x, A.y * x, A.z * x};
     return C;
-} 
-Vector3 CrossNormalized(Vector3 A, Vector3 B){
+}
+Vector3 NormaliceVector3(Vector3 A) {
+    float normFac = 1.0f / sqrt(pow(A.x, 2.0f) + pow(A.y, 2.0f) + pow(A.z, 2.0f));
+
+    return MultVector3(A, normFac);
+}
+Vector3 CrossVector3(Vector3 A, Vector3 B) { 
     Vector3 normalVec = {
         ((A.y * B.z) - (A.z * B.y)),
         ((A.z * B.x) - (A.x * B.z)),
         ((A.x * B.y) - (A.y * B.x))
     };
     
-    float normFac = 1.0f / sqrt(pow(normalVec.x, 2.0f) + pow(normalVec.y, 2.0f) + pow(normalVec.z, 2.0f));
-
-    return MultVector3(normalVec, normFac);
+    return normalVec;
 }

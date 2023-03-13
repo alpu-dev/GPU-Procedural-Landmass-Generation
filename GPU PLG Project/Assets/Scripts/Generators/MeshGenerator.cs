@@ -146,8 +146,9 @@ public class MeshGenerator : MonoBehaviour
         //   Vector2 per thread.
         ComputeBuffer uvs = new ComputeBuffer(numVerts, Marshal.SizeOf(typeof(Vector2)));
         //   Vector3 per thread
-        ComputeBuffer normals = new ComputeBuffer(numVerts, Marshal.SizeOf(typeof(Vector3))); // Puede que esto sea igual al número de triángulos
         ComputeBuffer vertices = new ComputeBuffer(numVerts, Marshal.SizeOf(typeof(Vector3)));
+        ComputeBuffer vertexNormals = new ComputeBuffer(numVerts, Marshal.SizeOf(typeof(Vector3)));
+        ComputeBuffer triangleNormals = new ComputeBuffer(numVerts, Marshal.SizeOf(typeof(Vector3)) * 2);
         //   Two triangles per vertex = six vertices per thread.
         ComputeBuffer triangles = new ComputeBuffer(numTriangles, sizeof(int));
 
@@ -155,7 +156,8 @@ public class MeshGenerator : MonoBehaviour
         heightmapBuffer.SetData(_heightMap);
 
         meshCS.SetBuffer(meshKernel, "uvs", uvs);
-        meshCS.SetBuffer(meshKernel, "normals", normals);
+        meshCS.SetBuffer(meshKernel, "vertexNormals", vertexNormals);
+        meshCS.SetBuffer(meshKernel, "triangleNormals", triangleNormals);
         meshCS.SetBuffer(meshKernel, "vertices", vertices);
         meshCS.SetBuffer(meshKernel, "triangles", triangles);
         meshCS.SetBuffer(meshKernel, "heightmap", heightmapBuffer);
@@ -178,8 +180,8 @@ public class MeshGenerator : MonoBehaviour
         int[] trianglesAux = new int[numTriangles];
 
         uvs.GetData(uvAux);
-        normals.GetData(normalsAux);
         vertices.GetData(verticesAux);
+        vertexNormals.GetData(normalsAux);
         triangles.GetData(trianglesAux);
 
         _mesh.vertices = verticesAux;
@@ -189,9 +191,10 @@ public class MeshGenerator : MonoBehaviour
 
         // Free memory
         uvs.Dispose();
-        normals.Dispose();
         vertices.Dispose();
+        vertexNormals.Dispose();
         triangles.Dispose();
+        triangleNormals.Dispose();
         heightmapBuffer.Dispose();
 
         return _mesh;
