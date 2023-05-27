@@ -12,8 +12,8 @@ public class Chunk
 
     public Chunk(Settings settings, Vector2 topLeftCornet, Transform parent, Material material)
     {
-        this.TopLeftCorner = topLeftCornet;
-        this._settings = settings;
+        TopLeftCorner = topLeftCornet;
+        _settings = settings;
 
         // Creates chunk GameObject
         _meshObject = new GameObject("Terrain Chunk");
@@ -28,6 +28,7 @@ public class Chunk
     public void GenerateChunk()
     {
         _mesh = MeshGenerator.GenerateMesh(_settings, TopLeftCorner);
+        _mesh.Clear();
 
         _meshFilter.sharedMesh = _mesh;
 
@@ -37,6 +38,6 @@ public class Chunk
 
     public void DestroyChunk()
     {
-        GameObject.DestroyImmediate(_meshObject);
+        Object.Destroy(_meshObject);
     }
 }
