@@ -1,6 +1,3 @@
-using System.Runtime.InteropServices;
-using UnityEngine;
-
 public class NoiseGenerator : MonoBehaviour
 {
     private static int numVertsPerLine;
@@ -63,9 +60,7 @@ public class NoiseGenerator : MonoBehaviour
                     frequency *= settings.lacunarity;
                 }
 
-                noiseValues[x + y * numVertsPerLine] = noiseValue;
-
-                float normalizedHeight = (noiseValues[x + y * numVertsPerLine] + 1) / (maxPossibleHeight / 0.9f);
+                float normalizedHeight = (noiseValue + 1) / (maxPossibleHeight / 0.9f);
                 noiseValues[x + y * numVertsPerLine] = Mathf.Clamp(normalizedHeight, 0, int.MaxValue);
             }
         }
