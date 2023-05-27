@@ -78,11 +78,17 @@ public class NoiseGenerator : MonoBehaviour
         octaveOffsets = new Vector2[settings.octaves];
         System.Random prng = new System.Random(settings.seed);
 
+        float maxPossibleHeight = 0;
+        float amplitude = 1;
+
         for (int i = 0; i < settings.octaves; i++)
         {
             float offsetX = prng.Next(-100000, 100000) + settings.offset.x + topLeftCorner.x;
             float offsetY = prng.Next(-100000, 100000) + settings.offset.y + topLeftCorner.y;
             octaveOffsets[i] = new Vector2(offsetX, offsetY);
+
+            maxPossibleHeight += amplitude;
+            amplitude *= settings.persistance;
         }
 
         numVertsPerLine = settings.ChunkSize;
@@ -104,6 +110,7 @@ public class NoiseGenerator : MonoBehaviour
         noiseCS.SetFloat("scale", settings.scale);
         noiseCS.SetFloat("lacunarity", settings.lacunarity);
         noiseCS.SetFloat("persistance", settings.persistance);
+        noiseCS.SetFloat("maxPossibleHeight", maxPossibleHeight);
 
         // Create buffers
         ComputeBuffer noiseBuffer = new ComputeBuffer(numVerts, sizeof(float));

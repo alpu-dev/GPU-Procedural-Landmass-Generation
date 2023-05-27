@@ -14,6 +14,7 @@ int   octaves;
 float scale;
 float lacunarity;
 float persistance;
+float maxPossibleHeight;
 
 float offsetX;
 float offsetY;
@@ -79,7 +80,9 @@ void Noise (uint3 threadCoord : SV_DispatchThreadID) {
         frequency *= lacunarity;
     }
     
-    noiseResult[threadID] = noiseValue;
+    float normalizedHeight = (noiseValue + 1) / (maxPossibleHeight / 0.9f);
+
+    noiseResult[threadID] = clamp(normalizedHeight, 0, 10000);
 }
 
 // 2D float Perlin noise between -1 and 1.

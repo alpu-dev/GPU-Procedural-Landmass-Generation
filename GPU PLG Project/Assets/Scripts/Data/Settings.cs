@@ -17,8 +17,8 @@ public class Settings : ScriptableObject
     [Header("Mesh settings")]
     [Range(0, numSupportedChunkSizes - 1)]
     public int ChunkSizeIndex;
-    public const int numSupportedChunkSizes = 7;
-    public static readonly int[] SupportedChunkSizes = { 32, 64, 128, 256, 512, 1024, 2048 };
+    public const int numSupportedChunkSizes = 8;
+    public static readonly int[] SupportedChunkSizes = { 32, 64, 96, 128, 160, 192, 224, 256 };
 
     /// <summary>
     /// Number of vertices of one of the dimensions of the square.
