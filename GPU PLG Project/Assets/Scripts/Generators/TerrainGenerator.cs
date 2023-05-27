@@ -37,14 +37,14 @@ public class TerrainGenerator : MonoBehaviour
             }
     }
 
-    private void OnDrawGizmos()
-    {
-        //for (int i = 1000; i < 3000; i++)
-        //{
-        //    // Gizmos.DrawSphere(vertex, 0.1f);
-        //    Handles.Label(_chunkList[0]._mesh.vertices[i], $"{i}");
-        //}
-    }
+    //private void OnDrawGizmos()
+    //{
+    //    for (int i = 1000; i < 3000; i++)
+    //    {
+    //        // Gizmos.DrawSphere(vertex, 0.1f);
+    //        Handles.Label(_chunkList[0]._mesh.vertices[i], $"{i}");
+    //    }
+    //}
 
     public void DrawTexture(Texture2D texture)
     {

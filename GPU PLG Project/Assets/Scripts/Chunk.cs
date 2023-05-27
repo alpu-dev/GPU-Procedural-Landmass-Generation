@@ -28,7 +28,6 @@ public class Chunk
     public void GenerateChunk()
     {
         _mesh = MeshGenerator.GenerateMesh(_settings, TopLeftCorner);
-        _mesh.Clear();
 
         _meshFilter.sharedMesh = _mesh;
 
