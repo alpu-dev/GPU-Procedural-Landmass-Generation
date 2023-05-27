@@ -42,13 +42,13 @@ void Mesh (uint3 threadCoord : SV_DispatchThreadID) {
 
         vertices[threadId] = vertex;
 
-        AllMemoryBarrier(); // Synchronization needed
-
         // ---- UVs ----
         Vector2 uv = { threadCoord.x / numVertsPerLine_f,    // x
                        threadCoord.y / numVertsPerLine_f };  // y
 
         uvs[threadId] = uv;
+
+        AllMemoryBarrier(); // Synchronization needed
 
         // If the vertex is not on the right or top border
         // Triangles calculations
@@ -76,33 +76,34 @@ void Mesh (uint3 threadCoord : SV_DispatchThreadID) {
             Vector3 AC = {C.x - A.x, C.y - A.y, C.z - A.z};
             Vector3 AD = {D.x - A.x, D.y - A.y, D.z - A.z};
 
-            triangleNormals[threadId * 2]     = CrossVector3(AB, AC);
-            triangleNormals[threadId * 2 + 1] = CrossVector3(AC, AD);
+            triangleNormals[threadId * 2]     = NormaliceVector3(CrossVector3(AB, AC));
+            triangleNormals[threadId * 2 + 1] = NormaliceVector3(CrossVector3(AC, AD));
 
             AllMemoryBarrier(); // Synchronization needed
 
             Vector3 vertexNormal = {0, 0, 0};
-            //Vector3 vertexNormalss = {1, 0, 0};
-            //// Up right square normals
-            //vertexNormal = AddVector3(vertexNormal, CrossVector3(AB, AC));
-            //vertexNormal = AddVector3(vertexNormal, CrossVector3(AC, AD));
+            // Up right square normals
+            vertexNormal = AddVector3(vertexNormal, NormaliceVector3(CrossVector3(AB, AC)));
+            vertexNormal = AddVector3(vertexNormal, NormaliceVector3(CrossVector3(AC, AD)));
 
-            //// If the vertex is not on the left or bottom border
-            //if (threadCoord.x > 0 && threadCoord.y > 0) {
-            //    // Up left triangle normal
-            //    vertexNormal = AddVector3(vertexNormal, triangleNormals[(threadId - 1) * 2 + 1]);
-            //    // Bottom left square normals
-            //    vertexNormal = AddVector3(vertexNormal, triangleNormals[(threadId - numVertsPerLine_ui - 1) * 2    ]);
-            //    vertexNormal = AddVector3(vertexNormal, triangleNormals[(threadId - numVertsPerLine_ui - 1) * 2 + 1]);
-            //    // Bottom right triangle normal
-            //    vertexNormal = AddVector3(vertexNormal, triangleNormals[(threadId - numVertsPerLine_ui) * 2]);
-            //}
+            // If the vertex is not on the left or bottom border
+            if (threadCoord.x > 0 && threadCoord.y > 0) {
+                // Up left triangle normal
+                vertexNormal = AddVector3(vertexNormal, triangleNormals[(threadId - 1) * 2 + 1]);
+                // Bottom left square normals
+                vertexNormal = AddVector3(vertexNormal, triangleNormals[(threadId - numVertsPerLine_ui - 1) * 2    ]);
+                vertexNormal = AddVector3(vertexNormal, triangleNormals[(threadId - numVertsPerLine_ui - 1) * 2 + 1]);
+                // Bottom right triangle normal
+                vertexNormal = AddVector3(vertexNormal, triangleNormals[(threadId - numVertsPerLine_ui) * 2]);
+            }
             
-            vertexNormals[threadId] = NormaliceVector3(CrossVector3(AB, AC));
+            //vertexNormal.y = abs(vertexNormal.y);*/
+
+            vertexNormals[threadId] = vertexNormal;
         } else {
             Vector3 vertexNormal = {0, 1, 0};
             vertexNormals[threadId] = vertexNormal;
-        }               
+        }            
     }
 }
 

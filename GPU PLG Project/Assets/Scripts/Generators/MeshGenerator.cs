@@ -25,23 +25,25 @@ public class MeshGenerator : MonoBehaviour
 
     public static Mesh GenerateMeshCPU(Settings settings, Vector2 TopLeftCorner)
     {
+        var startTime = Time.realtimeSinceStartup;
+
         _mesh = new Mesh();
 
         float numVertsPerLine_f = settings.ChunkSize;
         int numVertsPerLine = settings.ChunkSize;
         int numVerts = (int)System.Math.Pow(numVertsPerLine, 2);
 
-        // Contiene coordenadas de textura entre 0 y 1.
-        // Se accede con el VertexIdx.
+        // Contains texture coordinates between 0 y 1.
+        // Accessed through VertexIdx.
         Vector2[] uvs = new Vector2[numVerts];
-        // Contiene la normal del triángulo al que pertenece.
-        // Se accede con el VertexIdx.
+        // Contains each vertex normal.
+        // Accessed through VertexIdx.
         Vector3[] normals = new Vector3[numVerts];
-        // Contiene la posición de los vértices.
-        // Se accede con el VertexIdx.
+        // Contains vertices positions.
+        // Accessed through VertexIdx.
         Vector3[] vertices = new Vector3[numVerts];
-        // Contiene los índices de los vértices que forman los triángulos.
-        // Se accede con su propio índice. Cada 3 es un triángulo.
+        // Contains vertices index forming each triangle.
+        // Accessed through its own index.
         int[] triangles = new int[(int)Mathf.Pow(numVertsPerLine - 1, 2) * 6];
 
         _heightMap = HeightMapGenerator.GenerateHeightMap(settings, TopLeftCorner);
@@ -55,7 +57,6 @@ public class MeshGenerator : MonoBehaviour
             {
                 vertexIdx = x + y * numVertsPerLine;
 
-                // Puede que la X y Z de los vértices no sean los índices de los hilos
                 vertices[vertexIdx].x = x;
                 vertices[vertexIdx].y = _heightMap[vertexIdx];
                 vertices[vertexIdx].z = y;
