@@ -7,7 +7,7 @@ struct Vector2 {
 };
 
 RWStructuredBuffer<float> noiseResult;
-RWStructuredBuffer<Vector2> octavesBuffer;
+StructuredBuffer<Vector2> octavesBuffer;
 
 int   seed;
 int   octaves;
@@ -82,7 +82,7 @@ void Noise (uint3 threadCoord : SV_DispatchThreadID) {
     
     float normalizedHeight = (noiseValue + 1) / (maxPossibleHeight / 0.9f);
 
-    noiseResult[threadID] = clamp(normalizedHeight, 0, 10000);
+    noiseResult[threadID] = clamp(normalizedHeight, 0, maxPossibleHeight);
 }
 
 // 2D float Perlin noise between -1 and 1.

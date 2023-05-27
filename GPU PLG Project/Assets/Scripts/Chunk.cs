@@ -1,5 +1,3 @@
-using UnityEngine;
-
 public class Chunk
 {
     public Vector2 TopLeftCorner;
@@ -12,8 +10,8 @@ public class Chunk
 
     public Chunk(Settings settings, Vector2 topLeftCornet, Transform parent, Material material)
     {
-        this.TopLeftCorner = topLeftCornet;
-        this._settings = settings;
+        TopLeftCorner = topLeftCornet;
+        _settings = settings;
 
         // Creates chunk GameObject
         /*_meshObject = new GameObject("Terrain Chunk");
@@ -30,12 +28,14 @@ public class Chunk
         _mesh = MeshGenerator.GenerateMesh(_settings, TopLeftCorner);
         //_meshFilter.sharedMesh = _mesh;
 
+        _mesh.Clear();
+
         //_meshRenderer.gameObject.SetActive(false);
         //_meshFilter.gameObject.SetActive(true);
     }
 
     public void DestroyChunk()
     {
-        GameObject.DestroyImmediate(_meshObject);
+        Object.Destroy(_meshObject);
     }
 }
