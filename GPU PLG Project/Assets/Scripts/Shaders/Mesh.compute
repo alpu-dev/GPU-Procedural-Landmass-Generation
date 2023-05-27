@@ -14,6 +14,7 @@ uint numVertsPerLine_ui;
 float numVertsPerLine_f;
 
 StructuredBuffer<float> heightmap;
+RWStructuredBuffer<int> debugIntegers;
 
 // MeshData Buffers
 RWStructuredBuffer<int> triangles;
@@ -71,6 +72,8 @@ void Mesh (uint3 threadCoord : SV_DispatchThreadID) {
             Vector3 B = vertices[threadId +     numVertsPerLine_ui];
             Vector3 C = vertices[threadId + 1 + numVertsPerLine_ui];
             Vector3 D = vertices[threadId + 1                     ];
+
+            debugIntegers[threadId] = threadId + numVertsPerLine_ui;
 
             Vector3 AB = {B.x - A.x, B.y - A.y, B.z - A.z};
             Vector3 AC = {C.x - A.x, C.y - A.y, C.z - A.z};

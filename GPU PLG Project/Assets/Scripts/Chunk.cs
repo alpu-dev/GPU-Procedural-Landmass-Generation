@@ -16,23 +16,22 @@ public class Chunk
         this._settings = settings;
 
         // Creates chunk GameObject
-        _meshObject = new GameObject("Terrain Chunk");
+        /*_meshObject = new GameObject("Terrain Chunk");
         _meshRenderer = _meshObject.AddComponent<MeshRenderer>();
         _meshFilter = _meshObject.AddComponent<MeshFilter>();
         _meshRenderer.material = material;
 
         _meshObject.transform.position = new Vector3(topLeftCornet.x, 0, topLeftCornet.y);
-        _meshObject.transform.parent = parent;
+        _meshObject.transform.parent = parent;*/
     }
 
     public void GenerateChunk()
     {
         _mesh = MeshGenerator.GenerateMesh(_settings, TopLeftCorner);
+        //_meshFilter.sharedMesh = _mesh;
 
-        _meshFilter.sharedMesh = _mesh;
-
-        _meshRenderer.gameObject.SetActive(false);
-        _meshFilter.gameObject.SetActive(true);
+        //_meshRenderer.gameObject.SetActive(false);
+        //_meshFilter.gameObject.SetActive(true);
     }
 
     public void DestroyChunk()

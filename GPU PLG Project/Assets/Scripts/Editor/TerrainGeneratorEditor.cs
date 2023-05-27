@@ -10,7 +10,7 @@ public class TerrainGeneratorEditor : Editor
 
         if (DrawDefaultInspector())
         {
-            terrainGenerator.GenerateTerrain();
+            //terrainGenerator.GenerateTerrain();
         }
 
         if (GUILayout.Button("Generate"))

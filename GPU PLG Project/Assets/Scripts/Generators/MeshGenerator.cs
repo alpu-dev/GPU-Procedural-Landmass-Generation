@@ -118,11 +118,15 @@ public class MeshGenerator : MonoBehaviour
         _mesh.normals = normals;
         _mesh.uv = uvs;
 
+        TerrainGenerator.AddTime(Time.realtimeSinceStartup - startTime, 1);
+
         return _mesh;
     }
 
     public static Mesh GetHeightArrayGPU(Settings settings, Vector2 TopLeftCorner)
     {
+        var startTime = Time.realtimeSinceStartup;
+
         _heightMap = HeightMapGenerator.GenerateHeightMap(settings, TopLeftCorner);
 
         int numVertsPerLineI = settings.ChunkSize;
@@ -144,6 +148,7 @@ public class MeshGenerator : MonoBehaviour
 
         // Create buffers.
         ComputeBuffer heightmapBuffer = new ComputeBuffer(numVerts, sizeof(float));
+        ComputeBuffer debugIntegers = new ComputeBuffer(numVerts, sizeof(int));
         //   Vector2 per thread.
         ComputeBuffer uvs = new ComputeBuffer(numVerts, Marshal.SizeOf(typeof(Vector2)));
         //   Vector3 per thread
@@ -162,6 +167,7 @@ public class MeshGenerator : MonoBehaviour
         meshCS.SetBuffer(meshKernel, "vertices", vertices);
         meshCS.SetBuffer(meshKernel, "triangles", triangles);
         meshCS.SetBuffer(meshKernel, "heightmap", heightmapBuffer);
+        meshCS.SetBuffer(meshKernel, "debugIntegers", debugIntegers);
 
         // Kernel config 
         meshCS.GetKernelThreadGroupSizes(meshKernel, out kernelThreadGroupSizes[0], out kernelThreadGroupSizes[1], out kernelThreadGroupSizes[2]);
@@ -179,11 +185,21 @@ public class MeshGenerator : MonoBehaviour
         Vector3[] normalsAux = new Vector3[numVerts];
         Vector3[] verticesAux = new Vector3[numVerts];
         int[] trianglesAux = new int[numTriangles];
+        int[] debugIntegersAux = new int[numVerts];
 
         uvs.GetData(uvAux);
         vertices.GetData(verticesAux);
         vertexNormals.GetData(normalsAux);
         triangles.GetData(trianglesAux);
+        debugIntegers.GetData(debugIntegersAux);
+
+        /*Debug.Log($"Description \n" +
+            $"A {verticesAux[30531]} \n" +
+            $"B {verticesAux[30723]} \n" +
+            $"C {verticesAux[30724]} \n" +
+            $"AB {normalsAux[30531]}");
+
+        Debug.Log(debugIntegersAux[30531]);*/
 
         _mesh.vertices = verticesAux;
         _mesh.triangles = trianglesAux;
@@ -197,6 +213,9 @@ public class MeshGenerator : MonoBehaviour
         triangles.Dispose();
         triangleNormals.Dispose();
         heightmapBuffer.Dispose();
+        debugIntegers.Dispose();
+
+        TerrainGenerator.AddTime(Time.realtimeSinceStartup - startTime, 1);
 
         return _mesh;
     }

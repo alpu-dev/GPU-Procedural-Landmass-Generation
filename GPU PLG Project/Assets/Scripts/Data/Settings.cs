@@ -82,7 +82,7 @@ public class Settings : ScriptableObject
     {
         UnityEditor.EditorApplication.update -= NotifyOfUpdatedValues;
 
-        OnValuesUpdated += FindObjectOfType<TerrainGenerator>().GenerateTerrain;
+        //OnValuesUpdated += FindObjectOfType<TerrainGenerator>().GenerateTerrain;
 
         if (OnValuesUpdated != null)
             OnValuesUpdated();

@@ -21,6 +21,8 @@ public class NoiseGenerator : MonoBehaviour
 
     public static float[] GenerateNoiseCPU(Settings settings, Vector2 topLeftCorner)
     {
+        var startTime = Time.realtimeSinceStartup;
+
         numVertsPerLine = settings.ChunkSize;
 
         float[] noiseValues = new float[numVertsPerLine * numVertsPerLine];
@@ -70,11 +72,15 @@ public class NoiseGenerator : MonoBehaviour
             }
         }
 
+        TerrainGenerator.AddTime(Time.realtimeSinceStartup - startTime, 3);
+
         return noiseValues;
     }
 
     public static float[] GenerateNoiseMapGPU(Settings settings, Vector2 topLeftCorner)
     {
+        var startTime = Time.realtimeSinceStartup;
+
         octaveOffsets = new Vector2[settings.octaves];
         System.Random prng = new System.Random(settings.seed);
 
@@ -138,6 +144,8 @@ public class NoiseGenerator : MonoBehaviour
         // Free memory
         noiseBuffer.Dispose();
         octavesBuffer.Dispose();
+
+        TerrainGenerator.AddTime(Time.realtimeSinceStartup - startTime, 3);
 
         return noiseValues;
     }

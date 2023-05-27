@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 public static class HeightMapGenerator
@@ -21,6 +20,8 @@ public static class HeightMapGenerator
 
     public static float[] GetHeightArrayCPU(Settings settings, Vector2 topLeftCorner)
     {
+        var startTime = Time.realtimeSinceStartup;
+
         _heights = new float[settings.ChunkSize * settings.ChunkSize];
 
         _noise = NoiseGenerator.GenerateNoise(settings, topLeftCorner);
@@ -35,11 +36,15 @@ public static class HeightMapGenerator
             }
         }
 
+        TerrainGenerator.AddTime(Time.realtimeSinceStartup - startTime, 2);
+
         return _heights;
     }
 
     public static float[] GetHeightArrayGPU(Settings settings, Vector2 topLeftCorner)
     {
+        var startTime = Time.realtimeSinceStartup;
+
         _heights = new float[settings.ChunkSize * settings.ChunkSize];
 
         int mapWidth = settings.ChunkSize;
@@ -83,6 +88,8 @@ public static class HeightMapGenerator
         // Free memory
         heightmapBuffer.Dispose();
         animationKeyBuffer.Dispose();
+
+        TerrainGenerator.AddTime(Time.realtimeSinceStartup - startTime, 2);
 
         return _heights;
     }
