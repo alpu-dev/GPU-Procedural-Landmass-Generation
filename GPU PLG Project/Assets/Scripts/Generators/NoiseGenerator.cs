@@ -1,3 +1,6 @@
+using System.Runtime.InteropServices;
+using UnityEngine;
+
 public class NoiseGenerator : MonoBehaviour
 {
     private static int numVertsPerLine;

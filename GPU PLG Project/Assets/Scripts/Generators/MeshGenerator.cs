@@ -172,8 +172,8 @@ public class MeshGenerator : MonoBehaviour
         // Kernel config 
         meshCS.GetKernelThreadGroupSizes(meshKernel, out kernelThreadGroupSizes[0], out kernelThreadGroupSizes[1], out kernelThreadGroupSizes[2]);
 
-        threadGroups[0] = Mathf.CeilToInt(numVertsPerLineI / kernelThreadGroupSizes[0]);
-        threadGroups[1] = Mathf.CeilToInt(numVertsPerLineI / kernelThreadGroupSizes[1]);
+        threadGroups[0] = Mathf.CeilToInt(numVertsPerLineF / kernelThreadGroupSizes[0]);
+        threadGroups[1] = Mathf.CeilToInt(numVertsPerLineF / kernelThreadGroupSizes[1]);
 
         // Call kernel
         meshCS.Dispatch(meshKernel, threadGroups[0], threadGroups[1], 1);

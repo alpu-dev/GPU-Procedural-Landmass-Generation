@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using UnityEngine;
-
 public class TerrainGenerator : MonoBehaviour
 {
     public int GridSize;
@@ -215,14 +210,23 @@ public class TerrainGenerator : MonoBehaviour
         }
     }
 
-    private void OnDrawGizmos()
-    {
-        for (int i = 30000; i < _chunkList[0]._mesh.vertexCount - 5000; i++)
-        {
-            // Gizmos.DrawSphere(vertex, 0.1f);
-            UnityEditor.Handles.Label(_chunkList[0]._mesh.vertices[i], $"{i}");
-        }
-    }
+    //private void OnDrawGizmos()
+    //{
+    //    for (int i = 30000; i < _chunkList[0]._mesh.vertexCount - 5000; i++)
+    //    {
+    //        // Gizmos.DrawSphere(vertex, 0.1f);
+    //        UnityEditor.Handles.Label(_chunkList[0]._mesh.vertices[i], $"{i}");
+    //    }
+    //}
+
+    //private void OnDrawGizmos()
+    //{
+    //    for (int i = 1000; i < 3000; i++)
+    //    {
+    //        // Gizmos.DrawSphere(vertex, 0.1f);
+    //        Handles.Label(_chunkList[0]._mesh.vertices[i], $"{i}");
+    //    }
+    //}
 
     public void DrawTexture(Texture2D texture)
     {

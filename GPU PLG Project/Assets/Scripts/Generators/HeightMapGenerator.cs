@@ -47,23 +47,28 @@ public static class HeightMapGenerator
 
         _heights = new float[settings.ChunkSize * settings.ChunkSize];
 
-        int mapWidth = settings.ChunkSize;
-        int mapHeight = settings.ChunkSize;
+        int numVertsPerLineI = settings.ChunkSize;
+        float numVertsPerLineF = settings.ChunkSize;
+        int numVerts = (int)Mathf.Pow(numVertsPerLineI, 2);
 
         ComputeShader heightmapCS = settings.HeightMapComputeShader;
+
+        uint[] kernelThreadGroupSizes = new uint[3];
+        int[] threadGroups = new int[2];
 
         // Kernel to execute
         int kernel = heightmapCS.FindKernel("Heightmap");
 
         // Set variables
         heightmapCS.SetFloat("heightmapMultiplier", settings.heightMultiplier);
+        heightmapCS.SetInt("numVertsPerLine_ui", numVertsPerLineI);
+        heightmapCS.SetFloat("numVertsPerLine_f", numVertsPerLineF);
 
         // Create buffers
-        ComputeBuffer heightmapBuffer = new ComputeBuffer(mapWidth * mapHeight, sizeof(float));
+        ComputeBuffer heightmapBuffer = new ComputeBuffer(numVerts, sizeof(float));
         ComputeBuffer animationKeyBuffer = new ComputeBuffer(settings.heightCurve.keys.Length, CurveKey.GetByteSize());
 
         // Set buffers
-        // The data for the initial height map is the noise array
         heightmapBuffer.SetData(NoiseGenerator.GenerateNoise(settings, topLeftCorner));
         animationKeyBuffer.SetData(settings.heightCurve.keys.ToCurveKey());
 
@@ -71,13 +76,10 @@ public static class HeightMapGenerator
         heightmapCS.SetBuffer(kernel, "curveKeysBuffer", animationKeyBuffer);
 
         // Kernel config 
-        uint[] kernelThreadGroupSizes = new uint[3];
         heightmapCS.GetKernelThreadGroupSizes(kernel, out kernelThreadGroupSizes[0], out kernelThreadGroupSizes[1], out kernelThreadGroupSizes[2]);
 
-        int[] threadGroups = {Mathf.CeilToInt(mapWidth / kernelThreadGroupSizes[0]) + 1,
-                              Mathf.CeilToInt(mapHeight / kernelThreadGroupSizes[1]) + 1};
-
-        heightmapCS.SetInts("groupDim", threadGroups);
+        threadGroups[0] = Mathf.CeilToInt(numVertsPerLineF / kernelThreadGroupSizes[0]);
+        threadGroups[1] = Mathf.CeilToInt(numVertsPerLineF / kernelThreadGroupSizes[1]);
 
         // Call kernel
         heightmapCS.Dispatch(kernel, threadGroups[0], threadGroups[1], 1);

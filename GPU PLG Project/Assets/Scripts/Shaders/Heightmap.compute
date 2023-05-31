@@ -11,17 +11,18 @@ struct CurveKey {
 RWStructuredBuffer<float> heightmapResult;
 StructuredBuffer<CurveKey> curveKeysBuffer;
 
-uint3 groupDim;
 float heightmapMultiplier;
+uint numVertsPerLine_ui;
+float numVertsPerLine_f;
 
 float Evaluate(float value);
 float EvaluateAux(CurveKey lck, CurveKey rck, float t);
 void FindCurveKeys(float value, out CurveKey leftKey, out CurveKey rightKey);
 
 [numthreads(8,8,1)]
-void Heightmap (uint3 groupID : SV_GroupID, uint threadGroupID : SV_GroupIndex) {
-    uint threadID = threadGroupID + (64 * (groupID.x + groupID.y * groupDim.x));
-    heightmapResult[threadID] = Evaluate(heightmapResult[threadID]) * heightmapMultiplier;
+void Heightmap (uint3 threadCoord : SV_DispatchThreadID) {
+    uint threadId = threadCoord.x + threadCoord.y * numVertsPerLine_ui;
+    heightmapResult[threadId] = Evaluate(heightmapResult[threadId]) * heightmapMultiplier;
 }
 
 float Evaluate(float value) {
