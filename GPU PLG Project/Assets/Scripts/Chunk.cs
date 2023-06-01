@@ -1,3 +1,5 @@
+using UnityEngine;
+
 public class Chunk
 {
     public Vector2 TopLeftCorner;
