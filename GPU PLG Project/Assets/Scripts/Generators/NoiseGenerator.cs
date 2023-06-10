@@ -9,9 +9,9 @@ public class NoiseGenerator : MonoBehaviour
 
     public static float[] GenerateNoise(Settings settings, Vector2 topLeftCorner)
     {
-        Settings.Mode mode = settings.noiseGenerationMode;
-        if (mode == Settings.Mode.CPU) return GenerateNoiseCPU(settings, topLeftCorner);
-        if (mode == Settings.Mode.GPU) return GenerateNoiseMapGPU(settings, topLeftCorner);
+        Settings.GenerationMode mode = settings.noiseGenerationMode;
+        if (mode == Settings.GenerationMode.CPU) return GenerateNoiseCPU(settings, topLeftCorner);
+        if (mode == Settings.GenerationMode.GPU) return GenerateNoiseMapGPU(settings, topLeftCorner);
         else
         {
             Debug.Log("GenerateNoise returns null");
@@ -70,7 +70,7 @@ public class NoiseGenerator : MonoBehaviour
             }
         }
 
-        TerrainGenerator.AddTime(Time.realtimeSinceStartup - startTime, 3);
+        TerrainGenerator.Instance.AddTime(Time.realtimeSinceStartup - startTime, 3);
 
         return noiseValues;
     }
@@ -143,7 +143,7 @@ public class NoiseGenerator : MonoBehaviour
         noiseBuffer.Dispose();
         octavesBuffer.Dispose();
 
-        TerrainGenerator.AddTime(Time.realtimeSinceStartup - startTime, 3);
+        TerrainGenerator.Instance.AddTime(Time.realtimeSinceStartup - startTime, 3);
 
         return noiseValues;
     }

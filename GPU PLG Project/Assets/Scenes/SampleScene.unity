@@ -152,14 +152,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a4f2929eca850041bc0438a0cd4bbb7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GridSize: 7
   _settings: {fileID: 11400000, guid: 5dbb2da4b9a1f724cb239755c1dc0008, type: 2}
-  terrainMaterial: {fileID: 2100000, guid: 86d4a7e013eee284cbaf894cc512e9bf, type: 2}
-  generationTimes: 400
-  Log: 1
-  LogMesh: 1
-  LogHeight: 1
-  LogNoise: 1
+  TerrainMaterial: {fileID: 2100000, guid: 91097765c0e733443aa7dee262f90604, type: 2}
+  _generalBenchmark: 1
+  _generalBenchmarking:
+    GenerationTimes: 400
+    Log: 0
+    LogMesh: 0
+    LogHeight: 0
+    LogNoise: 0
+    _settings: {fileID: 11400000, guid: 5dbb2da4b9a1f724cb239755c1dc0008, type: 2}
+    _terrainTransform: {fileID: 177322789}
+    _terrainMaterial: {fileID: 2100000, guid: 91097765c0e733443aa7dee262f90604, type: 2}
+  _fineBenchmark: 0
+  _fineBenchmarking:
+    GenerationTimes: 1
+    GridSizeToBenchmark: 1
+    _settings: {fileID: 11400000, guid: 5dbb2da4b9a1f724cb239755c1dc0008, type: 2}
+    _terrainTransform: {fileID: 177322789}
+    _terrainMaterial: {fileID: 2100000, guid: 91097765c0e733443aa7dee262f90604, type: 2}
 --- !u!4 &177322789
 Transform:
   m_ObjectHideFlags: 0

@@ -3,51 +3,28 @@ using UnityEngine;
 [CreateAssetMenu()]
 public class Settings : ScriptableObject
 {
-    public enum Mode { CPU, GPU };
+    public enum GenerationMode { CPU, GPU };
 
     [Header("Generation modes")]
     [InspectorName("Mesh")]
-    public Mode meshGenerationMode;
+    public GenerationMode meshGenerationMode;
     [InspectorName("Height Map")]
-    public Mode heightMapGenerationMode;
+    public GenerationMode heightMapGenerationMode;
     [InspectorName("Noise")]
-    public Mode noiseGenerationMode;
+    public GenerationMode noiseGenerationMode;
 
     [Space(10)]
     [Header("Mesh settings")]
+    public int GridSize;
     [Range(0, numSupportedChunkSizes - 1)]
     public int ChunkSizeIndex;
     public const int numSupportedChunkSizes = 8;
     public static readonly int[] SupportedChunkSizes = { 32, 64, 96, 128, 160, 192, 224, 256 };
 
-    /// <summary>
-    /// Number of vertices of one of the dimensions of the square.
-    /// </summary>
-    public int ChunkSize
-    {
-        get { return SupportedChunkSizes[ChunkSizeIndex]; }
-    }
-
     [Space(10)]
     [Header("Height map settings")]
     public AnimationCurve heightCurve;
     public float heightMultiplier;
-
-    /// <summary>
-    /// Returns height's minimum value
-    /// </summary>
-    public float minHeight
-    {
-        get { return heightMultiplier * heightCurve.Evaluate(0); }
-    }
-
-    /// <summary>
-    /// Returns height's maximum value
-    /// </summary>
-    public float maxHeight
-    {
-        get { return heightMultiplier * heightCurve.Evaluate(1); }
-    }
 
     [Space(10)]
     [Header("Noise settings")]
@@ -66,12 +43,43 @@ public class Settings : ScriptableObject
     public ComputeShader MeshComputeShader;
     public ComputeShader HeightMapComputeShader;
     public ComputeShader NoiseComputeShader;
-
-    [Space(10)]
     public TextureData textureData;
 
     public event System.Action OnValuesUpdated;
 
+    /// <summary>
+    /// Number of vertices of one of the dimensions of the square.
+    /// </summary>
+    public int ChunkSize
+    {
+        get
+        {
+            return SupportedChunkSizes[ChunkSizeIndex];
+        }
+    }
+
+    /// <summary>
+    /// Returns height's minimum value
+    /// </summary>
+    public float minHeight
+    {
+        get
+        {
+            return heightMultiplier * heightCurve.Evaluate(0);
+        }
+    }
+
+    /// <summary>
+    /// Returns height's maximum value
+    /// </summary>
+    public float maxHeight
+    {
+        get
+        {
+            return heightMultiplier * heightCurve.Evaluate(1);
+        }
+
+    }
 #if UNITY_EDITOR
     protected virtual void OnValidate()
     {
@@ -85,7 +93,9 @@ public class Settings : ScriptableObject
         //OnValuesUpdated += FindObjectOfType<TerrainGenerator>().GenerateTerrain;
 
         if (OnValuesUpdated != null)
+        {
             OnValuesUpdated();
+        }
     }
 
 #endif

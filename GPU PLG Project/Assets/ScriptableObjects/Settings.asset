@@ -15,6 +15,7 @@ MonoBehaviour:
   meshGenerationMode: 1
   heightMapGenerationMode: 1
   noiseGenerationMode: 1
+  GridSize: 1
   ChunkSizeIndex: 7
   heightCurve:
     serializedVersion: 2

@@ -8,9 +8,9 @@ public static class HeightMapGenerator
 
     public static float[] GenerateHeightMap(Settings settings, Vector2 topLeftCorner)
     {
-        Settings.Mode mode = settings.heightMapGenerationMode;
-        if (mode == Settings.Mode.CPU) return GetHeightArrayCPU(settings, topLeftCorner);
-        if (mode == Settings.Mode.GPU) return GetHeightArrayGPU(settings, topLeftCorner);
+        Settings.GenerationMode mode = settings.heightMapGenerationMode;
+        if (mode == Settings.GenerationMode.CPU) return GetHeightArrayCPU(settings, topLeftCorner);
+        if (mode == Settings.GenerationMode.GPU) return GetHeightArrayGPU(settings, topLeftCorner);
         else
         {
             Debug.Log("GenerateHeightMap returns null");
@@ -36,7 +36,7 @@ public static class HeightMapGenerator
             }
         }
 
-        TerrainGenerator.AddTime(Time.realtimeSinceStartup - startTime, 2);
+        TerrainGenerator.Instance.AddTime(Time.realtimeSinceStartup - startTime, 2);
 
         return _heights;
     }
@@ -91,7 +91,7 @@ public static class HeightMapGenerator
         heightmapBuffer.Dispose();
         animationKeyBuffer.Dispose();
 
-        TerrainGenerator.AddTime(Time.realtimeSinceStartup - startTime, 2);
+        TerrainGenerator.Instance.AddTime(Time.realtimeSinceStartup - startTime, 2);
 
         return _heights;
     }
