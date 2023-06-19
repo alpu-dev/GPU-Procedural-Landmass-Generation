@@ -27,9 +27,6 @@ public class GeneralBenchmarking
     private static float _meshTime;
     private static float _heightTime;
     private static float _noiseTime;
-    private static float _totalmeshTime;
-    private static float _totalheightTime;
-    private static float _totalnoiseTime;
 
     private float[][] meshMatrix = new float[7][];
     private float[][] heightMatrix = new float[7][];
@@ -178,19 +175,16 @@ public class GeneralBenchmarking
             case 1:
                 {
                     _meshTime += time;
-                    _totalmeshTime += time;
                     break;
                 }
             case 2:
                 {
                     _heightTime += time;
-                    _totalheightTime += time;
                     break;
                 }
             case 3:
                 {
                     _noiseTime += time;
-                    _totalnoiseTime += time;
                     break;
                 }
             default:

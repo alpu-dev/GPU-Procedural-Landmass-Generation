@@ -20,11 +20,11 @@ public static class HeightMapGenerator
 
     public static float[] GetHeightArrayCPU(Settings settings, Vector2 topLeftCorner)
     {
-        var startTime = Time.realtimeSinceStartup;
+        _noise = NoiseGenerator.GenerateNoise(settings, topLeftCorner);
+
+        float startTime = Time.realtimeSinceStartup;
 
         _heights = new float[settings.ChunkSize * settings.ChunkSize];
-
-        _noise = NoiseGenerator.GenerateNoise(settings, topLeftCorner);
 
         for (int y = 0; y < settings.ChunkSize; y++)
         {
@@ -43,6 +43,8 @@ public static class HeightMapGenerator
 
     public static float[] GetHeightArrayGPU(Settings settings, Vector2 topLeftCorner)
     {
+        _noise = NoiseGenerator.GenerateNoise(settings, topLeftCorner);
+
         var startTime = Time.realtimeSinceStartup;
 
         _heights = new float[settings.ChunkSize * settings.ChunkSize];
@@ -69,7 +71,7 @@ public static class HeightMapGenerator
         ComputeBuffer animationKeyBuffer = new ComputeBuffer(settings.heightCurve.keys.Length, CurveKey.GetByteSize());
 
         // Set buffers
-        heightmapBuffer.SetData(NoiseGenerator.GenerateNoise(settings, topLeftCorner));
+        heightmapBuffer.SetData(_noise);
         animationKeyBuffer.SetData(settings.heightCurve.keys.ToCurveKey());
 
         heightmapCS.SetBuffer(kernel, "heightmapResult", heightmapBuffer);

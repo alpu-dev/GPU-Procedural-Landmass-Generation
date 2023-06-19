@@ -25,7 +25,9 @@ public class MeshGenerator : MonoBehaviour
 
     public static Mesh GenerateMeshCPU(Settings settings, Vector2 TopLeftCorner)
     {
-        var startTime = Time.realtimeSinceStartup;
+        _heightMap = HeightMapGenerator.GenerateHeightMap(settings, TopLeftCorner);
+
+        float startTime = Time.realtimeSinceStartup;
 
         _mesh = new Mesh();
 
@@ -45,8 +47,6 @@ public class MeshGenerator : MonoBehaviour
         // Contains vertices index forming each triangle.
         // Accessed through its own index.
         int[] triangles = new int[(int)Mathf.Pow(numVertsPerLine - 1, 2) * 6];
-
-        _heightMap = HeightMapGenerator.GenerateHeightMap(settings, TopLeftCorner);
 
         int trianglesIdx = 0;
         int vertexIdx;
@@ -125,9 +125,9 @@ public class MeshGenerator : MonoBehaviour
 
     public static Mesh GetHeightArrayGPU(Settings settings, Vector2 TopLeftCorner)
     {
-        var startTime = Time.realtimeSinceStartup;
-
         _heightMap = HeightMapGenerator.GenerateHeightMap(settings, TopLeftCorner);
+
+        float startTime = Time.realtimeSinceStartup;
 
         int numVertsPerLineI = settings.ChunkSize;
         float numVertsPerLineF = settings.ChunkSize;

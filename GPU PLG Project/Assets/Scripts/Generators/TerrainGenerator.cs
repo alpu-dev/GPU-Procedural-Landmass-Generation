@@ -67,6 +67,10 @@ public class TerrainGenerator : MonoBehaviour
         {
             _generalBenchmarking.Benchmark();
         }
+        else if (IsFineBenchmark)
+        {
+            _fineBenchmarking.Benchmark();
+        }
         else
         {
             GenerateChunks();
@@ -98,15 +102,6 @@ public class TerrainGenerator : MonoBehaviour
             _fineBenchmarking.AddTime(time, mode);
         }
     }
-
-    //private void OnDrawGizmos()
-    //{
-    //    for (int i = 1000; i < 3000; i++)
-    //    {
-    //        // Gizmos.DrawSphere(vertex, 0.1f);
-    //        Handles.Label(_chunkList[0]._mesh.vertices[i], $"{i}");
-    //    }
-    //}
 
     public void DrawTexture(Texture2D texture)
     {
