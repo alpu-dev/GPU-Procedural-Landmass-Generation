@@ -63,9 +63,14 @@ Two modes, enabled from the `TerrainGenerator` component:
 - **General Benchmark**: generates grids from 1×1 to 7×7 for all 8 chunk sizes and records total time, average per grid and average per chunk for each stage.
 - **Fine Benchmark**: for a fixed grid size, records the time of every individual chunk for each of the 8 chunk sizes.
 
-Results are written as semicolon-separated CSV files (`GeneralBenchmark.csv` / `FineBenchmark.csv`).
+Results are written as semicolon-separated CSV files. The output location is set in the Inspector, under each benchmark section of the `TerrainGenerator` component:
 
-> **Note:** the output path is currently hardcoded in `GeneralBenchmarking.cs` and `FineBenchmarking.cs`. Change it before running the benchmarks on your machine.
+| Field | Description | Default |
+|---|---|---|
+| `Output Folder` | Folder where the CSV is saved (created if it doesn't exist) | Empty → [`Application.persistentDataPath`](https://docs.unity3d.com/ScriptReference/Application-persistentDataPath.html) |
+| `Output File Name` | Name of the CSV file | `GeneralBenchmark.csv` / `FineBenchmark.csv` |
+
+The full path is printed to the Console when a benchmark starts. An existing file with the same name is overwritten.
 
 ## Project structure
 

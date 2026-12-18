@@ -10,6 +10,12 @@ public class FineBenchmarking
     public int GridSizeToBenchmark;
 
     [Space(10)]
+    [Tooltip("Folder where the CSV is saved. If empty, Application.persistentDataPath is used.")]
+    public string OutputFolder;
+    [Tooltip("Name of the CSV file.")]
+    public string OutputFileName = "FineBenchmark.csv";
+
+    [Space(10)]
     [SerializeField]
     private Settings _settings;
     [SerializeField]
@@ -43,7 +49,11 @@ public class FineBenchmarking
 
         Debug.Log(DateTime.Now.ToString());
 
-        string filePath = "FineBenchmark.csv";
+        string folder = string.IsNullOrWhiteSpace(OutputFolder) ? Application.persistentDataPath : OutputFolder;
+        Directory.CreateDirectory(folder);
+        string fileName = string.IsNullOrWhiteSpace(OutputFileName) ? "FineBenchmark.csv" : OutputFileName;
+        string filePath = Path.Combine(folder, fileName);
+        Debug.Log($"Saving benchmark to {filePath}");
 
         if (File.Exists(filePath))
         {

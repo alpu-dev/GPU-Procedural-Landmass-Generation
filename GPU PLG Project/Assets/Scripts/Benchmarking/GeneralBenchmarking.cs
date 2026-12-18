@@ -16,6 +16,12 @@ public class GeneralBenchmarking
     public bool LogNoise;
 
     [Space(10)]
+    [Tooltip("Folder where the CSV is saved. If empty, Application.persistentDataPath is used.")]
+    public string OutputFolder;
+    [Tooltip("Name of the CSV file.")]
+    public string OutputFileName = "GeneralBenchmark.csv";
+
+    [Space(10)]
     [SerializeField]
     private Settings _settings;
     [SerializeField]
@@ -46,7 +52,11 @@ public class GeneralBenchmarking
         var startTime = Time.realtimeSinceStartup;
         Debug.Log(DateTime.Now.ToString());
 
-        string filePath = "GeneralBenchmark.csv";
+        string folder = string.IsNullOrWhiteSpace(OutputFolder) ? Application.persistentDataPath : OutputFolder;
+        Directory.CreateDirectory(folder);
+        string fileName = string.IsNullOrWhiteSpace(OutputFileName) ? "GeneralBenchmark.csv" : OutputFileName;
+        string filePath = Path.Combine(folder, fileName);
+        Debug.Log($"Saving benchmark to {filePath}");
 
         if (File.Exists(filePath))
         {
